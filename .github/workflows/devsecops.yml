@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         service:
           - discovery-server
@@ -34,12 +35,12 @@ jobs:
           cache: maven
 
       - name: Unit tests
-        run: mvn -B test
+        run: bash ../.github/scripts/mvn-retry.sh -B test
 
       - name: SonarQube
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: mvn -B -DskipTests verify sonar:sonar -Dsonar.qualitygate.wait=true
+        run: bash ../.github/scripts/mvn-retry.sh -B -DskipTests verify sonar:sonar -Dsonar.qualitygate.wait=true
 
       - name: Build image
         run: docker build --provenance=false -t shield-${{ matrix.service }}:${{ github.sha }} .
