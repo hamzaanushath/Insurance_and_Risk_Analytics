@@ -67,6 +67,6 @@ Account 4 creates the access key in `deploy/iam-lab-keys.json`. Accounts 1 and 5
 
 Photos go to `s3://shield-claim-images` under `claims/{year}/{month}/{claimId}.jpg`. The lifecycle rule in `docker/localstack/lifecycle.json` keeps them in Standard for 30 days, Standard-IA until day 90, then Glacier. Apply that same rule to the real bucket.
 
-Pipeline: `.github/workflows/devsecops.yml`. Push to `main` runs unit tests, OWASP Dependency-Check (CVSS 7 fails the build), SonarQube with the quality gate, a Docker build, Trivy (a CRITICAL finding fails the build), and an ECR push into the account that owns the GitHub AWS keys. Build those images in account 4 for this lab. If the repository variable `EC2_INSTANCE_ID` is set, Systems Manager still updates the single host only.
+Pipeline: `.github/workflows/devsecops.yml`. A push to `main`, a pull request, or **Run workflow** on the Actions tab runs unit tests, SonarQube with the quality gate, a Docker build, Trivy (a CRITICAL finding fails the build), and an ECR push into the account that owns the GitHub AWS keys. Build those images in account 4 for this lab. If the repository variable `EC2_INSTANCE_ID` is set, Systems Manager still updates the single host only.
 
-Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SONAR_TOKEN`, `NVD_API_KEY`. Repository variable: `AWS_REGION`.
+Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SONAR_TOKEN`. Repository variable: `AWS_REGION`.

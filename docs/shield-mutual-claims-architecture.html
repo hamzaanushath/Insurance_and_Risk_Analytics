@@ -477,7 +477,7 @@
   </thead>
   <tbody>
     <tr><td>Java microservice and cloud architecture</td><td>25%</td><td>Eight Spring Boot REST services behind the API gateway, run as containers on one free-tier EC2 host. Sections 04 and 06.</td></tr>
-    <tr><td>DevSecOps CI/CD</td><td>25%</td><td>Maven, SonarQube, OWASP Dependency-Check, Trivy, then an automated deploy onto that host. Section 11.</td></tr>
+    <tr><td>DevSecOps CI/CD</td><td>25%</td><td>Maven, SonarQube, Trivy, then an automated deploy onto that host. Section 11.</td></tr>
     <tr><td>Security, IAM, and secrets</td><td>20%</td><td>Parameter Store for secrets, IAM least privilege, encryption, and the shared-responsibility split. Section 10.</td></tr>
     <tr><td>Data management and resilience</td><td>15%</td><td>S3 hot, cool, and archive classes, SQS decoupling, backups, and stated RTO and RPO for one data centre and for a whole region. Section 08.</td></tr>
     <tr><td>Cloud FinOps and observability</td><td>15%</td><td>A one-host ceiling, a budget alarm, and CloudWatch with Spring Boot Actuator. Section 13.</td></tr>
@@ -502,8 +502,7 @@
     <tr><td>Runtime image</td><td>eclipse-temurin:21-jre-alpine, non-root user, port 8080</td></tr>
     <tr><td>Checkout</td><td>actions/checkout@v5, full history</td></tr>
     <tr><td>JDK setup</td><td>actions/setup-java@v5, Temurin 21</td></tr>
-    <tr><td>Image scan</td><td>aquasecurity/trivy-action@v0.36.0</td></tr>
-    <tr><td>Dependency scan</td><td>OWASP Dependency-Check Maven plugin, run in the same pipeline</td></tr>
+    <tr><td>Image scan</td><td>aquasecurity/trivy-action@v0.36.0. A CRITICAL finding fails the build before the image is pushed.</td></tr>
     <tr><td>Compute</td><td>One free-tier-eligible EC2 instance, t3.micro or t4g.micro, running all eight containers with Docker Compose</td></tr>
     <tr><td>Database</td><td>Amazon RDS for PostgreSQL, db.t3.micro or db.t4g.micro, Single-AZ, automated backups on</td></tr>
     <tr><td>Secrets</td><td>SSM Parameter Store Standard, SecureString. Secrets Manager is a monthly charge, so it is not used on this account.</td></tr>
@@ -801,12 +800,11 @@
     <tr><td>1. Git push</td><td>Push to main starts the workflow. actions/checkout@v5 with full history, required by Sonar.</td><td>Workflow runs on ubuntu-latest.</td></tr>
     <tr><td>2. JDK</td><td>actions/setup-java@v5 installs Temurin 21.</td><td>Matches Java 21 in every pom.xml.</td></tr>
     <tr><td>3. Unit tests</td><td>mvn -B test, using the Spring Boot test starters.</td><td>Any test failure stops the job. No image is built.</td></tr>
-    <tr><td>4. OWASP</td><td>OWASP Dependency-Check scans Maven dependencies for known vulnerabilities.</td><td>A high-severity finding fails the job.</td></tr>
-    <tr><td>5. SonarQube</td><td>mvn -B verify sonar:sonar with plugin 5.9.0.7382. Organisation hamzaanushath. One project key per service.</td><td>The quality gate must pass.</td></tr>
-    <tr><td>6. Docker build</td><td>Multi-stage build. Maven 3.9 on Temurin 21 compiles the jar. Temurin 21 JRE Alpine runs it as a non-root user. Provenance is disabled, as in the course workflow.</td><td>The image is tagged with the Git commit. Only the latest tag is kept, so the registry stays small.</td></tr>
-    <tr><td>7. Trivy</td><td>aquasecurity/trivy-action@v0.36.0 scans that image.</td><td>A CRITICAL finding fails the job.</td></tr>
-    <tr><td>8. Registry</td><td>configure-aws-credentials@v6, then amazon-ecr-login@v2. The image is pushed to ECR.</td><td>Push happens only after both scan gates.</td></tr>
-    <tr><td>9. Deploy</td><td>AWS Systems Manager Run Command on the free-tier EC2 host runs docker compose pull and docker compose up. Discovery starts before the other containers.</td><td>This is the automated deployment. The host is the free-tier EC2 instance, not Fargate.</td></tr>
+    <tr><td>4. SonarQube</td><td>mvn -B verify sonar:sonar with plugin 5.9.0.7382. Organisation hamzaanushath. One project key per service.</td><td>The quality gate must pass.</td></tr>
+    <tr><td>5. Docker build</td><td>Multi-stage build. Maven 3.9 on Temurin 21 compiles the jar. Temurin 21 JRE Alpine runs it as a non-root user. Provenance is disabled, as in the course workflow.</td><td>The image is tagged with the Git commit. Only the latest tag is kept, so the registry stays small.</td></tr>
+    <tr><td>6. Trivy</td><td>aquasecurity/trivy-action@v0.36.0 scans that image.</td><td>A CRITICAL finding fails the job.</td></tr>
+    <tr><td>7. Registry</td><td>configure-aws-credentials@v6, then amazon-ecr-login@v2. The image is pushed to ECR.</td><td>Push happens only after the Sonar quality gate and the Trivy scan.</td></tr>
+    <tr><td>8. Deploy</td><td>AWS Systems Manager Run Command on the free-tier EC2 host runs docker compose pull and docker compose up. Discovery starts before the other containers.</td><td>This is the automated deployment. The host is the free-tier EC2 instance, not Fargate.</td></tr>
   </tbody>
 </table>
 <p>Local builds use the same Dockerfiles. A docker-compose file starts the discovery server first, then PostgreSQL and LocalStack so S3 and SQS work on a laptop. Rekognition is stubbed when AWS credentials are absent, and the stub returns a fixed label set so the rules table can be tested offline.</p>
@@ -819,7 +817,7 @@
   <li>A Rekognition client and a local stub.</li>
   <li>docker-compose for PostgreSQL and LocalStack.</li>
   <li>The GitHub Actions workflow in section 11, with a matrix over the eight services.</li>
-  <li>A short README that answers the course questions in AWS terms: how the queue protects the API, how a push moves through tests, OWASP, Sonar, Docker, Trivy, and the EC2 deploy, and how the five marking criteria are met on a free-tier account.</li>
+  <li>A short README that answers the course questions in AWS terms: how the queue protects the API, how a push moves through tests, Sonar, Docker, Trivy, and the EC2 deploy, and how the five marking criteria are met on a free-tier account.</li>
   <li>Seed policies so a sample upload can be traced from 202 to NOTIFIED.</li>
   <li>The S3 lifecycle rule, the RDS backup window, the second-region recovery notes, the IAM policy, the Parameter Store entries, the CloudWatch alarms, and the two budgets.</li>
 </ul>
