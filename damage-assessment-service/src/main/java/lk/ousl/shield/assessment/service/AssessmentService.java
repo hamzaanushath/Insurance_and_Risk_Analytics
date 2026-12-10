@@ -5,6 +5,7 @@ import lk.ousl.shield.assessment.client.EstimatePublisher;
 import lk.ousl.shield.assessment.client.ImageStore;
 import lk.ousl.shield.assessment.client.RecordClient;
 import lk.ousl.shield.assessment.dto.ClaimMessage;
+import lk.ousl.shield.assessment.dto.StoredClaim;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,7 +24,11 @@ public class AssessmentService {
     }
 
     public void assess(ClaimMessage message) {
-        String status = records.get(message.claimId()).status();
+        StoredClaim claim = records.get(message.claimId());
+        if (claim == null) {
+            throw new IllegalStateException("Claim was not found: " + message.claimId());
+        }
+        String status = claim.status();
         if ("ESTIMATED".equals(status) || "NOTIFIED".equals(status)) {
             return;
         }

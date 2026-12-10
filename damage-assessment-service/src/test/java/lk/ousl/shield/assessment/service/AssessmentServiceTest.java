@@ -1,5 +1,6 @@
 package lk.ousl.shield.assessment.service;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +54,19 @@ class AssessmentServiceTest {
         var message = new ClaimMessage(claimId, "SM-10001", "b", "k", "2026-12-09T08:00:00Z");
 
         new AssessmentService(records, images, vision, estimates).assess(message);
+
+        verify(vision, never()).inspect(org.mockito.ArgumentMatchers.any());
+        verify(estimates, never()).publish(message);
+    }
+
+    @Test
+    void aMissingClaimIsNotAssessed() {
+        UUID claimId = UUID.randomUUID();
+        when(records.get(claimId)).thenReturn(null);
+        var message = new ClaimMessage(claimId, "SM-10001", "b", "k", "2026-12-09T08:00:00Z");
+
+        assertThatThrownBy(() -> new AssessmentService(records, images, vision, estimates).assess(message))
+                .isInstanceOf(IllegalStateException.class);
 
         verify(vision, never()).inspect(org.mockito.ArgumentMatchers.any());
         verify(estimates, never()).publish(message);
