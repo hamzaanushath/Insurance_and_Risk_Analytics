@@ -1,0 +1,173 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shield
+      POSTGRES_PASSWORD: shield
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shield"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  localstack:
+    image: localstack/localstack:4
+    environment:
+      SERVICES: s3,sqs,sns
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./docker/localstack/init.sh:/etc/localstack/init/ready.d/init.sh:ro
+      - ./docker/localstack/lifecycle.json:/etc/localstack/lifecycle.json:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  discovery-server:
+    build: ./discovery-server
+    environment:
+      SERVER_PORT: 8761
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  policy-service:
+    build: ./policy-service
+    environment: &java_env
+      EUREKA_URL: http://discovery-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/policydb
+      SPRING_DATASOURCE_USERNAME: shield
+      SPRING_DATASOURCE_PASSWORD: shield
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+
+  claims-record-service:
+    build: ./claims-record-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/claimsdb
+      SPRING_DATASOURCE_USERNAME: shield
+      SPRING_DATASOURCE_PASSWORD: shield
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+
+  notification-service:
+    build: ./notification-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notificationdb
+      SPRING_DATASOURCE_USERNAME: shield
+      SPRING_DATASOURCE_PASSWORD: shield
+      APP_AWS_ENDPOINT: http://localstack:4566
+      APP_AWS_ACCESS_KEY: test
+      APP_AWS_SECRET_KEY: test
+      APP_RECORD_URL: http://claims-record-service:8083
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      claims-record-service:
+        condition: service_started
+    ports:
+      - "8086:8086"
+
+  claims-intake-service:
+    build: ./claims-intake-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_AWS_ENDPOINT: http://localstack:4566
+      APP_AWS_ACCESS_KEY: test
+      APP_AWS_SECRET_KEY: test
+      APP_POLICY_URL: http://policy-service:8082
+      APP_RECORD_URL: http://claims-record-service:8083
+    depends_on:
+      localstack:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      policy-service:
+        condition: service_started
+      claims-record-service:
+        condition: service_started
+    ports:
+      - "8081:8081"
+
+  claims-status-service:
+    build: ./claims-status-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_AWS_ENDPOINT: http://localstack:4566
+      APP_AWS_PUBLIC_ENDPOINT: http://localhost:4566
+      APP_AWS_ACCESS_KEY: test
+      APP_AWS_SECRET_KEY: test
+      APP_RECORD_URL: http://claims-record-service:8083
+    depends_on:
+      localstack:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      claims-record-service:
+        condition: service_started
+    ports:
+      - "8084:8084"
+
+  damage-assessment-service:
+    build: ./damage-assessment-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_AWS_ENDPOINT: http://localstack:4566
+      APP_AWS_ACCESS_KEY: test
+      APP_AWS_SECRET_KEY: test
+      APP_RECORD_URL: http://claims-record-service:8083
+      APP_REKOGNITION_MODE: stub
+    depends_on:
+      localstack:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      claims-record-service:
+        condition: service_started
+    ports:
+      - "8085:8085"
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_INTAKE_URL: http://claims-intake-service:8081
+      APP_STATUS_URL: http://claims-status-service:8084
+      APP_POLICY_URL: http://policy-service:8082
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      claims-intake-service:
+        condition: service_started
+      claims-status-service:
+        condition: service_started
+    ports:
+      - "8080:8080"

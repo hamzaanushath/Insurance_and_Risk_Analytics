@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Auto Claims Processing Engine</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 16mm 16mm;
+    @top-left {
+      content: "Shield Mutual Insurance";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8.5pt;
+      letter-spacing: 0.04em;
+      color: #6A6258;
+    }
+    @top-right {
+      content: "SM-CLAIMS-ARCH-001";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8.5pt;
+      letter-spacing: 0.06em;
+      color: #6A6258;
+    }
+    @bottom-left {
+      content: "Design proposal  ·  9 December 2026";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+  }
+
+  @page :first {
+    margin: 0;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1C2430;
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 10.75pt;
+    line-height: 1.48;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  h1, h2, h3, .sans, .cover, table, .kicker, .toc, .meta, .node, .step-no {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  h1 {
+    font-size: 16.5pt;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: #0E1C2F;
+    margin: 18pt 0 8pt;
+    line-height: 1.2;
+    break-after: avoid;
+  }
+
+  h1 .num {
+    display: inline-block;
+    min-width: 1.6em;
+    color: #8C7044;
+    font-weight: 600;
+    font-size: 11pt;
+    letter-spacing: 0.08em;
+    vertical-align: 2px;
+  }
+
+  h2 {
+    font-size: 12pt;
+    font-weight: 600;
+    color: #16324A;
+    margin: 14pt 0 4pt;
+    line-height: 1.25;
+    break-after: avoid;
+  }
+
+  h3 {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #1C2430;
+    margin: 11pt 0 3pt;
+    break-after: avoid;
+  }
+
+  p { margin: 0 0 8pt; orphans: 3; widows: 3; }
+
+  a { color: inherit; text-decoration: none; }
+
+  strong { font-weight: 650; }
+
+  .cover {
+    height: 297mm;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    padding: 26mm 20mm 18mm;
+    break-after: page;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cover-rule {
+    width: 42mm;
+    height: 2px;
+    background: #C4A36A;
+    margin: 14pt 0 18pt;
+  }
+
+  .eyebrow {
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #C4A36A;
+    margin: 0 0 28mm;
+    font-weight: 600;
+  }
+
+  .cover h1 {
+    font-size: 30pt;
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #F7F3EC;
+    margin: 0;
+    max-width: 150mm;
+  }
+
+  .cover .subtitle {
+    margin-top: 12pt;
+    font-size: 13.5pt;
+    font-weight: 450;
+    color: #D9D0C3;
+    letter-spacing: 0.01em;
+  }
+
+  .cover-org {
+    margin-top: 22pt;
+    font-size: 11pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #F4F0E8;
+    font-weight: 600;
+  }
+
+  .cover-foot {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    bottom: 16mm;
+    border-top: 1px solid rgba(196, 163, 106, 0.45);
+    padding-top: 12pt;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8pt 16pt;
+  }
+
+  .cover-foot .label {
+    display: block;
+    font-size: 7.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #C4A36A;
+    margin-bottom: 2pt;
+  }
+
+  .cover-foot .value {
+    font-size: 10pt;
+    color: #F4F0E8;
+    font-weight: 500;
+  }
+
+  .kicker {
+    font-size: 8.5pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 600;
+    margin: 0 0 2pt;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8pt 0 12pt;
+    font-size: 9.2pt;
+    line-height: 1.35;
+    break-inside: auto;
+  }
+
+  thead { display: table-header-group; }
+
+  th {
+    text-align: left;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 6pt 7pt;
+    vertical-align: bottom;
+  }
+
+  td {
+    padding: 5.5pt 7pt;
+    vertical-align: top;
+    border-bottom: 0.6pt solid #E6E0D6;
+  }
+
+  tbody tr:nth-child(even) td { background: #F7F4EF; }
+
+  td.svc {
+    font-weight: 650;
+    color: #0E1C2F;
+    white-space: nowrap;
+  }
+
+  .callout {
+    background: #F7F4EF;
+    border-left: 3px solid #C4A36A;
+    padding: 8pt 12pt 4pt;
+    margin: 8pt 0 12pt;
+    break-inside: avoid;
+  }
+
+  .callout p:last-child { margin-bottom: 4pt; }
+
+  .callout .label {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 650;
+    margin: 0 0 3pt;
+  }
+
+  pre, code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.4pt;
+  }
+
+  pre {
+    background: #F6F3EE;
+    border: 0.6pt solid #E4DDD2;
+    padding: 8pt 10pt;
+    margin: 6pt 0 12pt;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    break-inside: avoid;
+  }
+
+  ol.steps {
+    margin: 6pt 0 12pt;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  ol.steps li {
+    counter-increment: step;
+    break-inside: avoid;
+    margin: 0 0 7pt;
+    padding: 0 0 0 28pt;
+    position: relative;
+  }
+
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 18pt;
+    height: 18pt;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 8.5pt;
+    font-weight: 600;
+    text-align: center;
+    line-height: 18pt;
+  }
+
+  ol.plain {
+    margin: 4pt 0 10pt 16pt;
+    padding: 0;
+  }
+
+  ol.plain li { margin: 0 0 3pt; }
+
+  ul.clean {
+    margin: 4pt 0 10pt 16pt;
+    padding: 0;
+  }
+
+  ul.clean li { margin: 0 0 3pt; }
+
+  .toc { margin: 4pt 0 0; padding: 0; list-style: none; }
+
+  .toc li { margin: 0 0 6pt; break-inside: avoid; }
+
+  .toc a {
+    display: flex;
+    align-items: baseline;
+    gap: 8pt;
+    color: #1C2430;
+  }
+
+  .toc .n {
+    color: #8C7044;
+    font-weight: 650;
+    font-size: 9pt;
+    letter-spacing: 0.06em;
+    min-width: 16pt;
+  }
+
+  .toc .title { flex: 0 1 auto; }
+
+  .toc .leader {
+    flex: 1 1 auto;
+    border-bottom: 1px dotted #C9C0B3;
+    transform: translateY(-3px);
+    min-width: 12pt;
+  }
+
+  .toc .pg {
+    font-variant-numeric: tabular-nums;
+    color: #3E4A59;
+    min-width: 12pt;
+    text-align: right;
+  }
+
+  table.kv th:first-child,
+  table.kv td:first-child { width: 32%; }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10pt;
+    margin: 8pt 0 12pt;
+  }
+
+  .card {
+    border: 0.6pt solid #E4DDD2;
+    padding: 8pt 10pt 4pt;
+    break-inside: avoid;
+  }
+
+  .card h3 { margin-top: 0; }
+
+  .card .tag {
+    font-size: 8pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 650;
+    margin: 0 0 4pt;
+  }
+
+  .keep { break-inside: avoid; }
+
+  .section-start { break-before: page; }
+
+  .lead { font-size: 11.25pt; line-height: 1.45; color: #1C2430; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="eyebrow">EEI6369 &nbsp;·&nbsp; Cloud Computing</p>
+  <p class="cover-org">Shield Mutual Insurance</p>
+  <div class="cover-rule"></div>
+  <h1>AI-Driven Auto Claims Processing Engine</h1>
+  <p class="subtitle">Architecture and DevSecOps design proposal</p>
+  <div class="cover-foot">
+    <div>
+      <span class="label">Document</span>
+      <span class="value">SM-CLAIMS-ARCH-001</span>
+    </div>
+    <div>
+      <span class="label">Status</span>
+      <span class="value">Proposal for approval</span>
+    </div>
+    <div>
+      <span class="label">Date</span>
+      <span class="value">9 December 2026</span>
+    </div>
+    <div>
+      <span class="label">Platform</span>
+      <span class="value">AWS Free Tier</span>
+    </div>
+    <div>
+      <span class="label">Runtime</span>
+      <span class="value">Java 21 · Spring Boot 4.1.2</span>
+    </div>
+    <div>
+      <span class="label">Revision</span>
+      <span class="value">0.4</span>
+    </div>
+  </div>
+</section>
+
+<p class="kicker">Document control</p>
+<h1 style="margin-top:0">How to read this proposal</h1>
+<p class="lead">This document describes the system Shield Mutual will build for photo-based motor claims. It is the design to approve before any application code is written.</p>
+
+<table class="kv">
+  <thead>
+    <tr><th>Field</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Organisation</td><td>Shield Mutual Insurance</td></tr>
+    <tr><td>System</td><td>AI-driven auto claims processing engine</td></tr>
+    <tr><td>Course context</td><td>EEI6369 Cloud Computing — decoupled Java microservices and a DevSecOps container pipeline</td></tr>
+    <tr><td>Hosting decision</td><td>AWS Free Tier account. One small EC2 host, Single-AZ RDS, and always-free SQS. Paid extras such as Fargate, a load balancer, and Multi-AZ RDS are recorded as the production upgrade.</td></tr>
+    <tr><td>Version baseline</td><td>The course Java project: Java 21, Spring Boot 4.1.2, the same Docker images, Sonar plugin, and GitHub Actions pins</td></tr>
+    <tr><td>Marking guide</td><td>Five criteria: architecture 25%, DevSecOps 25%, security 20%, resilience 15%, FinOps and observability 15%. The guide names Azure. This build uses the AWS service that teaches the same idea.</td></tr>
+    <tr><td>This revision</td><td>0.4 — free-tier hosting, the five marking criteria, recovery targets, and cost controls. Implementation starts after written approval.</td></tr>
+  </tbody>
+</table>
+
+<p class="kicker">Contents</p>
+<h2 style="margin-top:0">Contents</h2>
+<ol class="toc">
+  <li><a href="#s1"><span class="n">01</span><span class="title">Purpose and scope</span><span class="leader"></span><span class="pg">3</span></a></li>
+  <li><a href="#s2"><span class="n">02</span><span class="title">Technology baseline</span><span class="leader"></span><span class="pg">3</span></a></li>
+  <li><a href="#s3"><span class="n">03</span><span class="title">Case study mapped to AWS</span><span class="leader"></span><span class="pg">5</span></a></li>
+  <li><a href="#s4"><span class="n">04</span><span class="title">Eight microservices</span><span class="leader"></span><span class="pg">5</span></a></li>
+  <li><a href="#s5"><span class="n">05</span><span class="title">Repository layout</span><span class="leader"></span><span class="pg">6</span></a></li>
+  <li><a href="#s6"><span class="n">06</span><span class="title">Processing sequence</span><span class="leader"></span><span class="pg">8</span></a></li>
+  <li><a href="#s7"><span class="n">07</span><span class="title">Surges and the queue</span><span class="leader"></span><span class="pg">9</span></a></li>
+  <li><a href="#s8"><span class="n">08</span><span class="title">Resilience and recovery targets</span><span class="leader"></span><span class="pg">9</span></a></li>
+  <li><a href="#s9"><span class="n">09</span><span class="title">Data, messages, and interfaces</span><span class="leader"></span><span class="pg">10</span></a></li>
+  <li><a href="#s10"><span class="n">10</span><span class="title">Security, IAM, and secrets</span><span class="leader"></span><span class="pg">11</span></a></li>
+  <li><a href="#s11"><span class="n">11</span><span class="title">DevSecOps pipeline</span><span class="leader"></span><span class="pg">12</span></a></li>
+  <li><a href="#s12"><span class="n">12</span><span class="title">What the first build contains</span><span class="leader"></span><span class="pg">13</span></a></li>
+  <li><a href="#s13"><span class="n">13</span><span class="title">FinOps and observability</span><span class="leader"></span><span class="pg">13</span></a></li>
+  <li><a href="#s14"><span class="n">14</span><span class="title">Boundaries</span><span class="leader"></span><span class="pg">14</span></a></li>
+</ol>
+
+<h1 id="s1" class="section-start"><span class="num">01</span>Purpose and scope</h1>
+<p>Shield Mutual is building a mobile claims channel. A policyholder photographs accident damage. A Java service accepts the image, stores it, asks a vision service for a damage reading, and keeps a durable claim record.</p>
+<p>Two operating constraints shape the architecture.</p>
+<div class="pair">
+  <div class="card">
+    <p class="tag">Constraint A</p>
+    <h3>Storm surges</h3>
+    <p>Image uploads arrive in unpredictable floods, for example after a severe storm. The API must keep accepting claims while damage assessment catches up.</p>
+  </div>
+  <div class="card">
+    <p class="tag">Constraint B</p>
+    <h3>Data-centre loss</h3>
+    <p>A data centre in the region can fail. A claim that has already been accepted must still be on record, including claims that are still waiting for assessment.</p>
+  </div>
+</div>
+<p>The course asks for two explanations, and this design is written so both can be demonstrated in the running system:</p>
+<ol class="plain">
+  <li>A decoupled Java microservice layout in which a queue absorbs a simultaneous flood of uploads.</li>
+  <li>A container pipeline: Git push, Java unit tests, SonarQube, Docker build, container vulnerability scan, then deployment.</li>
+</ol>
+<p>The case study and the marking guide name Azure services. This build runs on an AWS Free Tier account. Each Azure name below is paired with the AWS service that teaches the same idea, chosen so a mini project can be implemented and explained in the viva.</p>
+<table>
+  <thead>
+    <tr><th>Criterion</th><th>Weight</th><th>What this design implements</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Java microservice and cloud architecture</td><td>25%</td><td>Eight Spring Boot REST services behind the API gateway, run as containers on one free-tier EC2 host. Sections 04 and 06.</td></tr>
+    <tr><td>DevSecOps CI/CD</td><td>25%</td><td>Maven, SonarQube, OWASP Dependency-Check, Trivy, then an automated deploy onto that host. Section 11.</td></tr>
+    <tr><td>Security, IAM, and secrets</td><td>20%</td><td>Parameter Store for secrets, IAM least privilege, encryption, and the shared-responsibility split. Section 10.</td></tr>
+    <tr><td>Data management and resilience</td><td>15%</td><td>S3 hot, cool, and archive classes, SQS decoupling, backups, and stated RTO and RPO for one data centre and for a whole region. Section 08.</td></tr>
+    <tr><td>Cloud FinOps and observability</td><td>15%</td><td>A one-host ceiling, a budget alarm, and CloudWatch with Spring Boot Actuator. Section 13.</td></tr>
+  </tbody>
+</table>
+
+<h1 id="s2"><span class="num">02</span>Technology baseline</h1>
+<p>Every service follows the course Java project. The pins below are taken from that project’s Maven build, Dockerfile, and GitHub Actions workflow.</p>
+<table class="kv">
+  <thead>
+    <tr><th>Piece</th><th>Choice</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Language</td><td>Java 21</td></tr>
+    <tr><td>Framework</td><td>Spring Boot 4.1.2 parent</td></tr>
+    <tr><td>Starters</td><td>webmvc, validation, data-jpa, actuator</td></tr>
+    <tr><td>Tests</td><td>webmvc-test, data-jpa-test, actuator-test</td></tr>
+    <tr><td>Database driver</td><td>PostgreSQL, JDBC</td></tr>
+    <tr><td>Sonar scanner</td><td>sonar-maven-plugin 5.9.0.7382</td></tr>
+    <tr><td>SonarCloud organisation</td><td>hamzaanushath, with one project key per service</td></tr>
+    <tr><td>Build image</td><td>maven:3.9-eclipse-temurin-21</td></tr>
+    <tr><td>Runtime image</td><td>eclipse-temurin:21-jre-alpine, non-root user, port 8080</td></tr>
+    <tr><td>Checkout</td><td>actions/checkout@v5, full history</td></tr>
+    <tr><td>JDK setup</td><td>actions/setup-java@v5, Temurin 21</td></tr>
+    <tr><td>Image scan</td><td>aquasecurity/trivy-action@v0.36.0</td></tr>
+    <tr><td>Dependency scan</td><td>OWASP Dependency-Check Maven plugin, run in the same pipeline</td></tr>
+    <tr><td>Compute</td><td>One free-tier-eligible EC2 instance, t3.micro or t4g.micro, running all eight containers with Docker Compose</td></tr>
+    <tr><td>Database</td><td>Amazon RDS for PostgreSQL, db.t3.micro or db.t4g.micro, Single-AZ, automated backups on</td></tr>
+    <tr><td>Secrets</td><td>SSM Parameter Store Standard, SecureString. Secrets Manager is a monthly charge, so it is not used on this account.</td></tr>
+    <tr><td>Observability</td><td>Spring Boot Actuator plus Amazon CloudWatch logs, metrics, and alarms</td></tr>
+    <tr><td>Cost control</td><td>Two AWS Budgets, the free allowance, with email alerts</td></tr>
+    <tr><td>AWS login</td><td>configure-aws-credentials@v6, amazon-ecr-login@v2</td></tr>
+    <tr><td>Maven group</td><td>lk.ousl.shield</td></tr>
+    <tr><td>AWS SDK</td><td>AWS SDK for Java v2, BOM version taken from Maven Central at build time</td></tr>
+    <tr><td>Spring Cloud</td><td>2025.1.4, the release train that supports Spring Boot 4.1.2</td></tr>
+    <tr><td>API gateway</td><td>spring-cloud-starter-gateway-server-webmvc</td></tr>
+    <tr><td>Discovery</td><td>spring-cloud-starter-netflix-eureka-server, and the Eureka client on every other service</td></tr>
+  </tbody>
+</table>
+<p>Spring Boot 4 uses <code>spring-boot-starter-webmvc</code>. The services will use that starter, matching the course project.</p>
+
+<h1 id="s3"><span class="num">03</span>Case study mapped to AWS</h1>
+<p>The scenario is unchanged: accept a photo, store it, estimate damage, and save the claim. The platform names change to the AWS services this project will actually provision.</p>
+<table>
+  <thead>
+    <tr><th>Case-study component</th><th>AWS service</th><th>Role in this system</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Spring Boot microservice</td><td>Eight containers on one EC2 host</td><td>Discovery, gateway, and six claim services. The gateway is the public entry.</td></tr>
+    <tr><td>Azure PaaS or containers</td><td>Docker on free-tier EC2, images in ECR</td><td>Same container deploy as App Service or Fargate, without the hourly charge those add on this account.</td></tr>
+    <tr><td>Cloud storage for photos</td><td>Amazon S3</td><td>Standard while a claim is open, Standard-IA after 30 days, Glacier Flexible Retrieval after 90 days.</td></tr>
+    <tr><td>Azure Service Bus queue</td><td>Amazon SQS</td><td>Buffer between upload and damage assessment, plus a dead-letter queue. One million requests a month stay free.</td></tr>
+    <tr><td>Azure AI Computer Vision</td><td>Amazon Rekognition</td><td>DetectLabels on the stored photo. The worker cap keeps the call volume small.</td></tr>
+    <tr><td>Cloud database</td><td>Amazon RDS for PostgreSQL</td><td>Single-AZ db.t3.micro or db.t4g.micro. Multi-AZ is the production upgrade. It is not free.</td></tr>
+    <tr><td>Azure Key Vault</td><td>SSM Parameter Store</td><td>SecureString parameters for the database password and similar secrets.</td></tr>
+    <tr><td>Azure Application Insights</td><td>Amazon CloudWatch</td><td>Logs, metrics, alarms, and Actuator health. This is the monitoring view for the viva.</td></tr>
+    <tr><td>Notifier</td><td>Amazon SNS</td><td>Fan-out when an estimate is ready.</td></tr>
+  </tbody>
+</table>
+<div class="callout">
+  <p class="label">Damage estimate</p>
+  <p>Rekognition returns labels such as bumper, dent, glass, and wheel. It does not return a repair invoice. The assessment service maps those labels to a severity and a cost band through a fixed rules table. The rules live in the service, so they can be unit-tested without calling AWS.</p>
+</div>
+<p>The running system uses one region, selected by the existing <code>AWS_REGION</code> repository variable, and a named second region only for the recovery copy in section 08. Day-to-day traffic stays on the one free-tier host.</p>
+
+<h1 id="s4"><span class="num">04</span>Eight microservices</h1>
+<p>The brief asks for at least five services. This design uses six claim services so the upload path stays short and the slow vision work sits on its own service, plus the two platform services the university requires: a discovery server and an API gateway. Each service owns one job. Only the claims record service writes claim rows.</p>
+<table>
+  <thead>
+    <tr><th>Service</th><th>Responsibility</th><th>Calls</th><th>Data</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="svc">discovery-server</td>
+      <td>Eureka registry. Every other service registers here and resolves the others by service name.</td>
+      <td>No outbound business calls.</td>
+      <td>In-memory registry. No claim database.</td>
+    </tr>
+    <tr>
+      <td class="svc">api-gateway</td>
+      <td>The only public HTTP entry. Routes claim upload and status, and policy create and read.</td>
+      <td>Discovery server, then the target service.</td>
+      <td>No database of its own.</td>
+    </tr>
+    <tr>
+      <td class="svc">policy-service</td>
+      <td>Registers a policy holder, then answers whether that policy is active and returns the vehicle, deductible, and cover limit.</td>
+      <td>Synchronous HTTP only.</td>
+      <td>policydb</td>
+    </tr>
+    <tr>
+      <td class="svc">claims-intake-service</td>
+      <td>Accepts the upload. Stores the photo, records a queued claim, enqueues work, and returns immediately.</td>
+      <td>Policy service, claims record, S3, SQS. Never Rekognition.</td>
+      <td>No database of its own.</td>
+    </tr>
+    <tr>
+      <td class="svc">damage-assessment-service</td>
+      <td>Pulls a capped number of messages, reads the photo, calls Rekognition, and writes the estimate.</td>
+      <td>SQS, S3, Rekognition, claims record, then the estimate queue.</td>
+      <td>No database of its own.</td>
+    </tr>
+    <tr>
+      <td class="svc">claims-record-service</td>
+      <td>System of record. Moves each claim through its status.</td>
+      <td>HTTP from intake, assessment, and status.</td>
+      <td>claimsdb. Sole writer of claim rows.</td>
+    </tr>
+    <tr>
+      <td class="svc">notification-service</td>
+      <td>Records that the policyholder was told, and publishes to SNS.</td>
+      <td>Estimate queue, claims record, SNS.</td>
+      <td>notificationdb</td>
+    </tr>
+    <tr>
+      <td class="svc">claims-status-service</td>
+      <td>Read API the mobile app polls: status, severity, cost band, and a short-lived image link.</td>
+      <td>Claims record, S3 presigned URL.</td>
+      <td>No database of its own.</td>
+    </tr>
+  </tbody>
+</table>
+<p>One Single-AZ RDS instance holds the three databases. That instance class is inside the free-tier database offer. Separate instances would raise cost and would not change ownership: each service still uses only its own database. The gateway, the discovery server, intake, assessment, and status do not open a SQL connection.</p>
+<p>The EC2 security group publishes only the API gateway port. The gateway resolves <code>claims-intake-service</code> and <code>claims-status-service</code> through the discovery server on the same host. Business services register with Eureka under their spring application name and call each other by that name. A queued claim still lives in PostgreSQL and SQS, so a restart of the registry does not drop work that has already been accepted. An Application Load Balancer would front the gateway in a paid account. It bills by the hour, so this account does not create one.</p>
+<p>Claim status moves in one direction:</p>
+<p><strong>QUEUED → ASSESSING → ESTIMATED → NOTIFIED</strong>, or <strong>FAILED</strong> when the message lands on the dead-letter queue.</p>
+
+<h1 id="s5"><span class="num">05</span>Repository layout</h1>
+<p>All eight services live in one repository. Java packages are lowercase. <code>discovery-server</code> and <code>api-gateway</code> sit at the root beside the six claim services. <code>docs/</code> is already present. The other folders are created when implementation starts.</p>
+<pre>Insurance_and_Risk_Analytics/
+├── README.md
+├── docker-compose.yml
+├── .github/workflows/devsecops.yml
+├── docs/
+├── discovery-server/          lk.ousl.shield.discovery
+├── api-gateway/               lk.ousl.shield.gateway
+├── policy-service/            lk.ousl.shield.policy
+├── claims-intake-service/     lk.ousl.shield.intake
+├── damage-assessment-service/ lk.ousl.shield.assessment
+├── claims-record-service/     lk.ousl.shield.record
+├── notification-service/      lk.ousl.shield.notification
+└── claims-status-service/     lk.ousl.shield.status</pre>
+<p>Every service, including the gateway and the discovery server, uses the same inner folders. The tree below is <code>api-gateway</code>. The other seven copy it and change only the package segment and the application class name.</p>
+<pre>api-gateway/
+├── pom.xml
+├── Dockerfile
+├── src/main/java/lk/ousl/shield/gateway/
+│   ├── GatewayApplication.java
+│   ├── controller/
+│   ├── service/
+│   ├── model/
+│   ├── dto/
+│   ├── repository/
+│   ├── exception/
+│   ├── client/
+│   └── config/
+├── src/main/resources/application.yaml
+└── src/test/java/lk/ousl/shield/gateway/
+    ├── controller/
+    ├── service/
+    └── repository/</pre>
+<table>
+  <thead>
+    <tr><th>Package</th><th>What it holds</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>controller</td><td>HTTP API for that service.</td></tr>
+    <tr><td>service</td><td>Use cases. Intake enqueues work here. Assessment applies the damage rules here.</td></tr>
+    <tr><td>model</td><td>Persistence entities. Policy, claim, and notification rows.</td></tr>
+    <tr><td>dto</td><td>Request and response objects, including the SQS message body.</td></tr>
+    <tr><td>repository</td><td>Spring Data interfaces. Used by policy-service, claims-record-service, and notification-service.</td></tr>
+    <tr><td>exception</td><td>Domain errors and the handler that turns them into HTTP responses.</td></tr>
+    <tr><td>client</td><td>Outbound calls resolved through the discovery server, plus S3, SQS, SNS, and Rekognition.</td></tr>
+    <tr><td>config</td><td>Beans and, in the gateway, the route definitions.</td></tr>
+  </tbody>
+</table>
+<p>Policy, claims-record, and notification are the services that open a database, so their <code>repository</code> packages contain the Spring Data interfaces. The other services keep the same folder so the layout stays uniform. Gateway routes live in <code>config</code>. The discovery server enables Eureka in its application class and <code>application.yaml</code>.</p>
+
+<h1 id="s6"><span class="num">06</span>Processing sequence</h1>
+<p>The mobile application calls the API gateway. Upload is asynchronous. Status is a poll. The gateway looks up intake and status through the discovery server.</p>
+<table>
+  <thead>
+    <tr><th>Call</th><th>Service</th><th>Result</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id and status QUEUED</td></tr>
+    <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>Current status, severity, cost band, and a presigned image URL</td></tr>
+    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409</td></tr>
+    <tr><td>GET /api/policies/{policyNumber}</td><td>api-gateway to policy-service</td><td>Policy summary. Intake calls the same path before a claim is stored</td></tr>
+  </tbody>
+</table>
+
+<h2>Path of one photograph</h2>
+<ol class="steps">
+  <li>The app posts the policy number and the image to the API gateway, which routes the call to intake.</li>
+  <li>Intake asks policy-service. A lapsed policy is rejected before any object or row is written.</li>
+  <li>Intake stores the image in S3 at <code>claims/{year}/{month}/{claimId}.jpg</code>.</li>
+  <li>Intake asks claims-record-service to commit a row with status QUEUED. The commit finishes before the HTTP response.</li>
+  <li>Intake sends one message to the queue <code>shield-claims-intake</code> and returns 202 with the claim id.</li>
+  <li>The assessment worker receives the message, sets ASSESSING, calls Rekognition, and sets ESTIMATED with a severity and a cost band.</li>
+  <li>The worker publishes to <code>shield-claims-estimated</code>. The notification service writes a notification row, publishes to SNS, and sets NOTIFIED.</li>
+  <li>The app polls the status service until the claim leaves QUEUED.</li>
+</ol>
+
+<h2>Work message</h2>
+<p>The intake queue carries a reference, not the image bytes.</p>
+<pre>{
+  "claimId": "3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904",
+  "policyNumber": "SM-10001",
+  "s3Bucket": "shield-claim-images",
+  "s3Key": "claims/2026/12/3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904.jpg",
+  "submittedAt": "2026-12-08T13:30:00Z"
+}</pre>
+<p>SQS delivers at least once. Every handler treats <code>claimId</code> as the idempotency key, so a second delivery does not create a second estimate or a second notification. After three failed receives the message moves to <code>shield-claims-intake-dlq</code> and the claim is marked FAILED. The row and the photograph remain.</p>
+
+<h1 id="s7"><span class="num">07</span>Surges and the queue</h1>
+<div class="callout">
+  <p class="label">Course deliverable 1</p>
+  <p>Amazon SQS is the queue beside the Spring Boot services. It is the AWS equivalent of the Service Bus queue in the case study. Intake accepts the flood. Assessment consumes it at a fixed pace. Pending claims sit in the queue and in PostgreSQL until a worker is free.</p>
+</div>
+<p>A vision call holds a request thread for seconds. If intake called Rekognition on the request thread, a few thousand simultaneous uploads would fill the web server pool, the database pool, and the heap. The process would fail, and any claim that existed only in memory would disappear with it.</p>
+<p>Intake does not wait for vision. For each photo it performs three short durable steps — put the object, commit the row, send the message — and releases the thread. The surge becomes a queue depth. The API keeps returning 202.</p>
+<p>Workers take a fixed number of messages. On this account the cap is two assessments at a time, because one small instance also runs the gateway, the registry, and the database client pools. The queue, not a second server, absorbs the storm. A CloudWatch alarm on queue depth shows when the backlog is growing. A paid account would add hosts from that alarm. This account stays at one host so the free-tier hours are not doubled.</p>
+<div class="callout">
+  <p class="label">Worked surge</p>
+  <p>A burst of uploads is accepted as 202 responses. The queue holds the backlog. Two assessments on the free-tier host drain it after the burst. The upload API does not slow down to the speed of vision.</p>
+</div>
+<p>Message retention on the intake queue is four days. A backlog that outlasts the storm is still waiting when workers catch up.</p>
+
+<h1 id="s8"><span class="num">08</span>Resilience and recovery targets</h1>
+<p>A pending claim is one that intake has already accepted: the row is committed as QUEUED, and the message is in SQS. S3 and SQS store that data across availability zones before they acknowledge the write. The 202 is sent after those acknowledgements. The database is Single-AZ because Multi-AZ is outside the free tier. Its safety net is point-in-time restore.</p>
+<h2>Storage classes</h2>
+<p>Claim photos move with the age of the claim. A lifecycle rule on the bucket is the implementation.</p>
+<table>
+  <thead>
+    <tr><th>Age of the object</th><th>S3 class</th><th>Marking-guide name</th><th>Why this class</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>0 to 30 days</td><td>S3 Standard</td><td>Hot</td><td>The claim is open. Intake writes it and the status service reads it.</td></tr>
+    <tr><td>30 to 90 days</td><td>S3 Standard-IA</td><td>Cool</td><td>The claim is closed. Reads are rare. The class still returns the object immediately.</td></tr>
+    <tr><td>After 90 days</td><td>S3 Glacier Flexible Retrieval</td><td>Archive</td><td>The photo is kept for the record. Retrieval is a restore, not a page view.</td></tr>
+  </tbody>
+</table>
+<p>Standard-IA and Glacier can create a small charge on retrieval and on objects deleted early. The project dataset stays inside a few megabytes, and the budget alarm in section 13 is what makes that charge visible. The lifecycle rule is still configured, because the criterion is the storage decision, not an empty bucket.</p>
+<h2>Recovery targets</h2>
+<table>
+  <thead>
+    <tr><th>Failure</th><th>RPO</th><th>RTO</th><th>What we do on this account</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>One data centre in the region</td><td>About 5 minutes for the database. Zero for photos and queue messages.</td><td>60 minutes</td><td>S3 and SQS already keep copies in more than one availability zone. RDS is restored to another zone with point-in-time recovery. The EC2 host is launched again from its AMI. Workers resume from SQS.</td></tr>
+    <tr><td>The whole region</td><td>24 hours</td><td>4 hours</td><td>A recovery copy: the latest RDS snapshot is copied to a second region, and the claim bucket is replicated there. The runbook brings up one EC2 host and restores the snapshot. The copy is deleted after the demonstration so it does not keep drawing credit.</td></tr>
+  </tbody>
+</table>
+<p>These targets are the ones a free-tier account can demonstrate. A paid account would use Multi-AZ RDS and cut the data-centre RPO to zero and the RTO to a few minutes. That upgrade is named here so the viva can explain why this account does not enable it.</p>
+<p>If the assessment service is down entirely, intake still accepts claims. They wait on the queue and drain when workers return. If the database commit succeeded and the subsequent SQS send failed, a sweeper in intake republishes rows that are still QUEUED and have no in-flight message. The row is the source of truth. The queue is the work list.</p>
+
+<h1 id="s9"><span class="num">09</span>Data, messages, and interfaces</h1>
+<h2>Claim</h2>
+<p>Stored only in <code>claimsdb</code>, written only by claims-record-service.</p>
+<table>
+  <thead>
+    <tr><th>Field</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>claimId</td><td>UUID, generated by intake, used as the idempotency key</td></tr>
+    <tr><td>policyNumber</td><td>Checked against policy-service before the row is inserted</td></tr>
+    <tr><td>s3Bucket, s3Key</td><td>Location of the original photograph</td></tr>
+    <tr><td>status</td><td>QUEUED, ASSESSING, ESTIMATED, NOTIFIED, or FAILED</td></tr>
+    <tr><td>labels</td><td>JSON list returned by Rekognition</td></tr>
+    <tr><td>severity</td><td>LOW, MODERATE, or HIGH, from the rules table</td></tr>
+    <tr><td>costBand</td><td>Currency range produced by the same rules</td></tr>
+    <tr><td>timestamps</td><td>createdAt and updatedAt</td></tr>
+  </tbody>
+</table>
+
+<h2>Policy and notification</h2>
+<p>Policy rows live in <code>policydb</code>: policy number, holder name, vehicle registration, status (ACTIVE or LAPSED), cover limit, and deductible. <code>POST /api/policies</code> on the gateway registers a holder. A small seed set is loaded when the table is empty so the upload path can be demonstrated before any holder is created.</p>
+<p>Notification rows live in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The mobile app does not depend on the SNS delivery itself. It learns the outcome by polling claim status.</p>
+
+<h2>Queues</h2>
+<table>
+  <thead>
+    <tr><th>Queue</th><th>Producer</th><th>Consumer</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>shield-claims-intake</td><td>claims-intake-service</td><td>damage-assessment-service</td></tr>
+    <tr><td>shield-claims-intake-dlq</td><td>SQS redrive, after 3 receives</td><td>Operator inspection. The claim is marked FAILED.</td></tr>
+    <tr><td>shield-claims-estimated</td><td>damage-assessment-service</td><td>notification-service</td></tr>
+  </tbody>
+</table>
+
+<h1 id="s10"><span class="num">10</span>Security, IAM, and secrets</h1>
+<p>A claim photograph is personal data. The marking guide asks for a key vault, encryption, role-based access, and the shared-responsibility model. On this account those are Parameter Store, SSE-S3, IAM policies, and a written split of duties.</p>
+<h2>Secrets and encryption</h2>
+<ul class="clean">
+  <li>The database password and any API settings live in SSM Parameter Store as SecureString parameters. That is the Key Vault equivalent that does not add a per-secret monthly fee. Secrets Manager is the closer product name and is left unused because each secret is billed.</li>
+  <li>The S3 bucket blocks public access. Objects use SSE-S3, the AWS-managed encryption that does not require a customer KMS key. A customer-managed key has a monthly charge.</li>
+  <li>RDS storage encryption uses the AWS-managed RDS key. Containers contain no passwords. They read Parameter Store at startup.</li>
+  <li>The status service issues a short-lived presigned URL when the app asks for an image.</li>
+  <li>GitHub Actions keeps the AWS keys and the Sonar token in repository secrets. The region is a repository variable.</li>
+  <li>Services log claim ids and status changes. They do not log image bytes or parameter values.</li>
+</ul>
+<h2>Role-based access</h2>
+<p>The EC2 instance has one IAM role. The policy allows only the actions this system uses: pull images from ECR, read parameters, read and write the claim bucket, send and receive the two queues and the dead-letter queue, publish to the notification topic, and call Rekognition DetectLabels. A paid account would split that into one task role per service. One host cannot mint eight instance roles, so the least-privilege list is the union of those actions, and nothing else. The security group allows the gateway port from the internet and keeps PostgreSQL, Eureka, and the other services reachable only on the instance.</p>
+<h2>Shared responsibility</h2>
+<p>AWS operates the regions, the hardware, S3 durability, SQS durability, and the RDS platform. Shield Mutual operates the guest: the AMI patching, the security group, the IAM policy, the parameter values, the application code, and the decision to encrypt and to back up. A data-centre failure is AWS’s physical recovery of S3 and SQS. Restoring the Single-AZ database and the EC2 host is Shield Mutual’s recovery, using the targets in section 08.</p>
+<p>The runtime image runs as a non-root user, matching the course Dockerfile.</p>
+
+<h1 id="s11"><span class="num">11</span>DevSecOps pipeline</h1>
+<div class="callout">
+  <p class="label">Course deliverable 2</p>
+  <p>One GitHub Actions workflow runs on every push to main. A matrix builds the eight services with the same action versions as the course project. The job stops when tests fail, when the Sonar quality gate fails, or when Trivy reports a CRITICAL finding. A vulnerable image is not pushed and is not deployed.</p>
+</div>
+<p>The course workflow reports Sonar and Trivy results and continues. This pipeline uses the same tools and treats both scans as gates, which is the behaviour the deliverable describes.</p>
+<table>
+  <thead>
+    <tr><th>Step</th><th>What runs</th><th>Gate</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1. Git push</td><td>Push to main starts the workflow. actions/checkout@v5 with full history, required by Sonar.</td><td>Workflow runs on ubuntu-latest.</td></tr>
+    <tr><td>2. JDK</td><td>actions/setup-java@v5 installs Temurin 21.</td><td>Matches Java 21 in every pom.xml.</td></tr>
+    <tr><td>3. Unit tests</td><td>mvn -B test, using the Spring Boot test starters.</td><td>Any test failure stops the job. No image is built.</td></tr>
+    <tr><td>4. OWASP</td><td>OWASP Dependency-Check scans Maven dependencies for known vulnerabilities.</td><td>A high-severity finding fails the job.</td></tr>
+    <tr><td>5. SonarQube</td><td>mvn -B verify sonar:sonar with plugin 5.9.0.7382. Organisation hamzaanushath. One project key per service.</td><td>The quality gate must pass.</td></tr>
+    <tr><td>6. Docker build</td><td>Multi-stage build. Maven 3.9 on Temurin 21 compiles the jar. Temurin 21 JRE Alpine runs it as a non-root user. Provenance is disabled, as in the course workflow.</td><td>The image is tagged with the Git commit. Only the latest tag is kept, so the registry stays small.</td></tr>
+    <tr><td>7. Trivy</td><td>aquasecurity/trivy-action@v0.36.0 scans that image.</td><td>A CRITICAL finding fails the job.</td></tr>
+    <tr><td>8. Registry</td><td>configure-aws-credentials@v6, then amazon-ecr-login@v2. The image is pushed to ECR.</td><td>Push happens only after both scan gates.</td></tr>
+    <tr><td>9. Deploy</td><td>AWS Systems Manager Run Command on the free-tier EC2 host runs docker compose pull and docker compose up. Discovery starts before the other containers.</td><td>This is the automated deployment. The host is the free-tier EC2 instance, not Fargate.</td></tr>
+  </tbody>
+</table>
+<p>Local builds use the same Dockerfiles. A docker-compose file starts the discovery server first, then PostgreSQL and LocalStack so S3 and SQS work on a laptop. Rekognition is stubbed when AWS credentials are absent, and the stub returns a fixed label set so the rules table can be tested offline.</p>
+
+<h1 id="s12"><span class="num">12</span>What the first build contains</h1>
+<p>Approval of this document is the signal to write code. The first drop is the smallest system that demonstrates both course deliverables.</p>
+<ul class="clean">
+  <li>A single repository with eight Spring Boot 4.1.2 services. Each service has its own pom.xml, Dockerfile, and unit tests. The gateway and the discovery server use Spring Cloud 2025.1.4.</li>
+  <li>SQS listeners only in the assessment service and the notification service.</li>
+  <li>A Rekognition client and a local stub.</li>
+  <li>docker-compose for PostgreSQL and LocalStack.</li>
+  <li>The GitHub Actions workflow in section 11, with a matrix over the eight services.</li>
+  <li>A short README that answers the course questions in AWS terms: how the queue protects the API, how a push moves through tests, OWASP, Sonar, Docker, Trivy, and the EC2 deploy, and how the five marking criteria are met on a free-tier account.</li>
+  <li>Seed policies so a sample upload can be traced from 202 to NOTIFIED.</li>
+  <li>The S3 lifecycle rule, the RDS backup window, the second-region recovery notes, the IAM policy, the Parameter Store entries, the CloudWatch alarms, and the two budgets.</li>
+</ul>
+<p>AWS resources that must exist before the first deploy — the bucket, the queues, the Single-AZ database, the ECR repositories, the EC2 host, the instance role, and the parameters — are created in the console and listed in the README. The pipeline assumes they exist, which matches the course lab.</p>
+
+<h1 id="s13"><span class="num">13</span>FinOps and observability</h1>
+<p>The marking guide asks for cost control, auto-scaling, budget alerts, and an Application Insights equivalent. On a free-tier account the cost control is mostly a refusal to start services that bill every hour.</p>
+<table>
+  <thead>
+    <tr><th>Decision</th><th>What we run</th><th>What we leave off, and why</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Compute</td><td>One t3.micro or t4g.micro, all month. That is within 750 hours.</td><td>A second instance, Fargate, and a load balancer each add an hourly charge. The queue absorbs load instead.</td></tr>
+    <tr><td>Network</td><td>A public subnet and a security group on the gateway port.</td><td>A NAT gateway is a standing monthly charge. It is the production way to hide the host. It is not created here.</td></tr>
+    <tr><td>Data</td><td>One Single-AZ database and one small bucket.</td><td>Multi-AZ RDS and a customer KMS key are the durability and encryption upgrades that this account does not pay for.</td></tr>
+    <tr><td>Scale</td><td>Worker concurrency is capped at two. A CloudWatch alarm watches queue depth and CPU.</td><td>Auto-scaling would launch another host. The alarm is the evidence. Adding the host is the paid next step.</td></tr>
+  </tbody>
+</table>
+<p>Two budgets use the free allowance. One is a monthly cost budget of 5 US dollars with email at 50 percent and at 100 percent. The other is a zero-spend style alert on the services this design has chosen to avoid, so a load balancer or a second instance shows up in mail before the credit is gone. Cost Explorer stays enabled so the viva can show where the credit went.</p>
+<p>Observability uses CloudWatch in the role Application Insights fills on Azure. Each container writes logs to CloudWatch. Actuator exposes health. Alarms cover instance CPU, RDS CPU, and the visible message count on <code>shield-claims-intake</code>. A failed health check or a queue that only grows is the performance signal. There is no second monitoring product.</p>
+
+<h1 id="s14"><span class="num">14</span>Boundaries</h1>
+<p>The following stay outside revision 0.4. The eight service boundaries do not change.</p>
+<table>
+  <thead>
+    <tr><th>Outside this build</th><th>Reason</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>A native mobile application</td><td>The upload and status APIs are the contract. They will be exercised over HTTP.</td></tr>
+    <tr><td>Terraform or another infrastructure language</td><td>Resources are created once in the console, as in the course lab.</td></tr>
+    <tr><td>Fargate, a load balancer, NAT, Multi-AZ RDS, Secrets Manager</td><td>Each one bills on this account. Section 08 and section 13 name them as the production upgrade and state the free-tier substitute.</td></tr>
+    <tr><td>A trained custom vision model</td><td>Rekognition labels plus a rules table are enough to produce a severity and a cost band.</td></tr>
+    <tr><td>A real SMS or email provider beyond SNS</td><td>The notification row and the SNS publish demonstrate the hand-off. Claim status remains the app’s source of progress.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <p class="label">Approval</p>
+  <p>Revision 0.4 keeps the eight services and places them on an AWS Free Tier account. The five marking criteria are each tied to a service this account can run, with recovery targets and a budget alarm. Implementation starts on approval.</p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>lk.ousl.shield</groupId>
+    <artifactId>shield-claims</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>Shield Mutual Claims</name>
+    <modules>
+        <module>discovery-server</module>
+        <module>api-gateway</module>
+        <module>policy-service</module>
+        <module>claims-record-service</module>
+        <module>claims-intake-service</module>
+        <module>claims-status-service</module>
+        <module>damage-assessment-service</module>
+        <module>notification-service</module>
+    </modules>
+</project>

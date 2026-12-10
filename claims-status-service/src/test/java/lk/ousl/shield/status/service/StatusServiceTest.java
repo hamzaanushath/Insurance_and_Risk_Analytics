@@ -1,0 +1,36 @@
+package lk.ousl.shield.status.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+import java.util.UUID;
+import lk.ousl.shield.status.client.ImageLink;
+import lk.ousl.shield.status.client.RecordClient;
+import lk.ousl.shield.status.dto.StoredClaim;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class StatusServiceTest {
+
+    @Mock
+    private RecordClient records;
+    @Mock
+    private ImageLink images;
+
+    @Test
+    void returnsTheCostBandAndAPresignedImageLink() {
+        UUID claimId = UUID.randomUUID();
+        when(records.get(claimId)).thenReturn(new StoredClaim(
+                claimId, "SM-10001", "claims/a.jpg", "ESTIMATED", "MODERATE", "LKR 75000-200000"));
+        when(images.presign("claims/a.jpg")).thenReturn("https://photos.example/claims/a.jpg");
+
+        var response = new StatusService(records, images).get(claimId);
+
+        assertThat(response.status()).isEqualTo("ESTIMATED");
+        assertThat(response.costBand()).isEqualTo("LKR 75000-200000");
+        assertThat(response.imageUrl()).contains("claims/a.jpg");
+    }
+}

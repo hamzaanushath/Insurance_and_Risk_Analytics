@@ -1,0 +1,38 @@
+server:
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/notificationdb}
+    username: ${SPRING_DATASOURCE_USERNAME:shield}
+    password: ${SPRING_DATASOURCE_PASSWORD:shield}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+app:
+  record-url: ${APP_RECORD_URL:http://localhost:8083}
+  aws:
+    region: ${APP_AWS_REGION:us-east-1}
+    endpoint: ${APP_AWS_ENDPOINT:}
+    access-key: ${APP_AWS_ACCESS_KEY:}
+    secret-key: ${APP_AWS_SECRET_KEY:}
+    estimated-queue: shield-claims-estimated
+    topic-arn: ${APP_SNS_TOPIC_ARN:}
+    topic-name: shield-claim-notifications
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

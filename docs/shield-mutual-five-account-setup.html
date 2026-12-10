@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Five-account AWS setup</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 16mm 15mm;
+    @top-left {
+      content: "Shield Mutual Insurance  ·  EEI6369";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.04em;
+      color: #6A6258;
+    }
+    @top-right {
+      content: "SM-CLAIMS-AWS-005";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.06em;
+      color: #6A6258;
+    }
+    @bottom-left {
+      content: "Five-account lab setup  ·  10 December 2026";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+  }
+
+  @page :first {
+    margin: 0;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1C2430;
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  h1, h2, h3, .sans, .cover, table, .kicker, .toc, .meta {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  h1 {
+    font-size: 18pt;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #0E1C2F;
+    margin: 0 0 6pt;
+    line-height: 1.15;
+    break-after: avoid;
+  }
+
+  h2 {
+    font-size: 12.5pt;
+    font-weight: 600;
+    color: #16324A;
+    margin: 13pt 0 4pt;
+    line-height: 1.25;
+    break-after: avoid;
+  }
+
+  h3 {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #1C2430;
+    margin: 10pt 0 3pt;
+    break-after: avoid;
+  }
+
+  p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.5pt;
+  }
+
+  pre {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8pt;
+    background: #F6F3EE;
+    border: 0.6pt solid #E4DDD2;
+    padding: 7pt 9pt;
+    margin: 4pt 0 9pt;
+    line-height: 1.38;
+    white-space: pre-wrap;
+    break-inside: avoid;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 10pt;
+    font-size: 9pt;
+    line-height: 1.32;
+  }
+
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+
+  th {
+    text-align: left;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 5pt 7pt;
+    vertical-align: bottom;
+  }
+
+  td {
+    padding: 4.5pt 7pt;
+    vertical-align: top;
+    border-bottom: 0.6pt solid #E6E0D6;
+  }
+
+  tbody tr:nth-child(even) td { background: #F7F4EF; }
+
+  .cover {
+    height: 100vh;
+    min-height: 297mm;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    padding: 26mm 20mm 18mm;
+    break-after: page;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .eyebrow {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #C4A36A;
+    margin: 0 0 28mm;
+    font-weight: 600;
+  }
+
+  .cover h1 {
+    font-size: 32pt;
+    line-height: 1.08;
+    color: #F7F3EC;
+    max-width: 155mm;
+    margin: 0;
+  }
+
+  .cover-rule {
+    width: 42mm;
+    height: 2px;
+    background: #C4A36A;
+    margin: 16pt 0 16pt;
+  }
+
+  .cover .subtitle {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    margin: 0;
+    max-width: 145mm;
+    font-size: 13pt;
+    font-weight: 450;
+    color: #D9D0C3;
+  }
+
+  .cover-foot {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    bottom: 16mm;
+    border-top: 1px solid rgba(196, 163, 106, 0.45);
+    padding-top: 12pt;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 8pt 16pt;
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  }
+
+  .cover-foot .label {
+    display: block;
+    font-size: 7.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #C4A36A;
+    margin-bottom: 2pt;
+  }
+
+  .cover-foot .value {
+    font-size: 10pt;
+    color: #F4F0E8;
+    font-weight: 500;
+  }
+
+  .kicker {
+    font-size: 8pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 600;
+    margin: 0 0 2pt;
+  }
+
+  .account { break-before: auto; }
+
+  .callout {
+    background: #F7F4EF;
+    border-left: 3px solid #C4A36A;
+    padding: 7pt 11pt 2pt;
+    margin: 6pt 0 10pt;
+    break-inside: avoid;
+  }
+
+  .callout .label {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 650;
+    margin: 0 0 2pt;
+  }
+
+  ol.steps {
+    margin: 4pt 0 10pt;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  ol.steps li {
+    counter-increment: step;
+    break-inside: avoid;
+    margin: 0 0 6pt;
+    padding: 1pt 0 0 26pt;
+    position: relative;
+  }
+
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 16pt;
+    height: 16pt;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 8pt;
+    font-weight: 600;
+    text-align: center;
+    line-height: 16pt;
+  }
+
+  ul.clean { margin: 2pt 0 8pt 16pt; padding: 0; }
+  ul.clean li { margin: 0 0 2pt; }
+
+  .toc { margin: 2pt 0 0; padding: 0; list-style: none; }
+  .toc li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+    border-bottom: 0.4pt solid #E6E0D6;
+    padding: 4pt 0;
+    break-inside: avoid;
+  }
+  .toc .num {
+    color: #8C7044;
+    font-weight: 650;
+    margin-right: 8pt;
+  }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="eyebrow">EEI6369 Cloud Computing</p>
+  <h1>Five-account setup for the claims engine</h1>
+  <div class="cover-rule"></div>
+  <p class="subtitle">What each AWS account creates, which ports it opens, and the values it hands to the rest of the group.</p>
+  <div class="cover-foot">
+    <div>
+      <span class="label">System</span>
+      <span class="value">Shield Mutual</span>
+    </div>
+    <div>
+      <span class="label">Document</span>
+      <span class="value">SM-CLAIMS-AWS-005</span>
+    </div>
+    <div>
+      <span class="label">Date</span>
+      <span class="value">10 December 2026</span>
+    </div>
+  </div>
+</section>
+
+<p class="kicker">Contents</p>
+<h1>How to use this guide</h1>
+<p>One person owns one AWS account and one EC2 instance. The eight containers are split across those five instances. Every account uses the same region. The examples use <code>ap-south-1</code>. Replace that name if the group chooses another region.</p>
+
+<ul class="toc">
+  <li><span><span class="num">01</span>Where each service runs</span></li>
+  <li><span><span class="num">02</span>Order of work</span></li>
+  <li><span><span class="num">03</span>Every EC2 host</span></li>
+  <li><span><span class="num">04</span>Account 1 — Front door and notices</span></li>
+  <li><span><span class="num">05</span>Account 2 — Policy</span></li>
+  <li><span><span class="num">06</span>Account 3 — Record</span></li>
+  <li><span><span class="num">07</span>Account 4 — Photos and queues</span></li>
+  <li><span><span class="num">08</span>Account 5 — Assessment and status</span></li>
+  <li><span><span class="num">09</span>What each account sends</span></li>
+</ul>
+
+<h2>01 — Where each service runs</h2>
+<p>Images are stored once, in account 4. The other accounts pull them with account 4’s access key. Account 4 also owns the bucket, the queues, and the notification topic. Accounts 1 and 5 call those resources with the same key. Each database stays in the account of the service that writes it.</p>
+
+<table>
+  <thead>
+    <tr><th>Account</th><th>Containers</th><th>What this account creates</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1 Front door and notices</td>
+      <td>discovery-server, api-gateway, notification-service</td>
+      <td>No database, bucket, queue, or topic. Uses <code>notificationdb</code> in account 3 and the topic in account 4.</td>
+    </tr>
+    <tr>
+      <td>2 Policy</td>
+      <td>policy-service</td>
+      <td>RDS database <code>policydb</code></td>
+    </tr>
+    <tr>
+      <td>3 Record</td>
+      <td>claims-record-service</td>
+      <td>RDS databases <code>claimsdb</code> and <code>notificationdb</code></td>
+    </tr>
+    <tr>
+      <td>4 Photos and queues</td>
+      <td>claims-intake-service</td>
+      <td>ECR images, S3 bucket, three SQS queues, SNS topic, shared access key</td>
+    </tr>
+    <tr>
+      <td>5 Assessment and status</td>
+      <td>damage-assessment-service, claims-status-service</td>
+      <td>Nothing. Uses account 4’s bucket, queues, and Rekognition.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>02 — Order of work</h2>
+<ol class="steps">
+  <li>Account 4 creates the bucket, the queues, the topic, the ECR repositories, and the access key, then pushes the eight images.</li>
+  <li>Account 1 starts discovery and the gateway, and sends its public IP to the other four accounts.</li>
+  <li>Accounts 2 and 3 create their RDS instances and start their services. Account 3 also creates <code>notificationdb</code> and sends that URL to account 1.</li>
+  <li>Account 4 starts intake after it has the policy address and the record address.</li>
+  <li>Account 5 starts assessment and status after it has the record address and the access key.</li>
+  <li>Account 1 starts notification last.</li>
+</ol>
+<div class="callout">
+  <p class="label">Finish line</p>
+  <p>A claim is uploaded only to account 1, on port 8080. <code>POST /api/claims</code> returns <code>202</code>. Poll <code>GET /api/claims/{claimId}</code> until <code>status</code> is <code>NOTIFIED</code>.</p>
+</div>
+
+<h2>03 — Every EC2 host</h2>
+<p>Use Amazon Linux 2023, instance type <code>t3.micro</code>, and a public IPv4 address. After SSH:</p>
+<pre>sudo dnf install -y docker git
+sudo systemctl enable --now docker
+sudo usermod -aG docker ec2-user</pre>
+<p>Log out and back in so the <code>docker</code> group applies, then clone this repository onto the instance.</p>
+<p>On every host, configure the AWS CLI with the access key created in account 4, then log Docker in to that account’s registry. <code>ECR_REGISTRY</code> is <code>&lt;account-4-id&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com</code>.</p>
+<pre>aws configure
+aws ecr get-login-password --region ap-south-1 \
+  | docker login --username AWS --password-stdin 123456789012.dkr.ecr.ap-south-1.amazonaws.com</pre>
+<p>A <code>t3.micro</code> does not have enough memory to build the images. Pull them. Copy <code>deploy/env/account-N.env.example</code> to <code>deploy/env/account-N.env</code>, fill it in, and start with the command in that account’s section. Do not commit the filled <code>.env</code> file.</p>
+<div class="callout">
+  <p class="label">Public address in Eureka</p>
+  <p><code>PUBLIC_IP</code> must be this instance’s public IPv4 address. The <code>aws</code> profile registers that address. If the Eureka page shows <code>172.x</code>, the other accounts cannot call this service. <code>docker-compose.aws.yml</code> is the single-host layout. This lab does not use it.</p>
+</div>
+
+<section class="account">
+<p class="kicker">Account 1</p>
+<h1>Front door and notices</h1>
+<p>You run three containers and create no AWS data resources. Start discovery and the gateway as soon as the images exist. Leave notification stopped until accounts 3 and 4 have sent their values.</p>
+<table>
+  <thead><tr><th>Container</th><th>Port</th><th>Who may connect</th></tr></thead>
+  <tbody>
+    <tr><td>discovery-server</td><td>8761</td><td>Accounts 2, 3, 4, and 5</td></tr>
+    <tr><td>api-gateway</td><td>8080</td><td>The internet. This is the only URL a marker uses.</td></tr>
+    <tr><td>notification-service</td><td>8086</td><td>No inbound rule. It calls out to the record service, the estimated queue, and the topic.</td></tr>
+  </tbody>
+</table>
+
+<h2>Security group <code>shield-front</code></h2>
+<p>Create this group and attach it to the instance. Add each <code>8761</code> rule when that account tells you its public IP. Outbound traffic stays at the default “all”.</p>
+<table>
+  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
+    <tr><td>Custom TCP</td><td>8080</td><td><code>0.0.0.0/0</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 2, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 3, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 4, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 5, as <code>x.x.x.x/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Values you collect</h2>
+<p>From account 3: the RDS endpoint, the database username and password, and confirmation that <code>notificationdb</code> exists. From account 4: <code>ECR_REGISTRY</code>, the region, the access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. From your own EC2 console, copy the public IPv4 address. That value is <code>PUBLIC_IP</code>.</p>
+
+<h2>Environment and start</h2>
+<pre>cp deploy/env/account-1.env.example deploy/env/account-1.env</pre>
+<p>Set <code>NOTIFICATION_DB_URL</code> to:</p>
+<pre>jdbc:postgresql://&lt;account-3-rds-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
+<p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code>, and <code>SNS_TOPIC_ARN</code> from account 4. Discovery and the gateway can start before the database URL is known.</p>
+<pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
+docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
+<p>Open <code>http://&lt;PUBLIC_IP&gt;:8761</code>. Send <code>PUBLIC_IP</code> to accounts 2, 3, 4, and 5. They use it as <code>DISCOVERY_PUBLIC_IP</code>. After accounts 3 and 4 are up, start notification as well:</p>
+<pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d</pre>
+
+<h2>Done when</h2>
+<ul class="clean">
+  <li>The Eureka page lists <code>POLICY-SERVICE</code>, <code>CLAIMS-RECORD-SERVICE</code>, <code>CLAIMS-INTAKE-SERVICE</code>, <code>CLAIMS-STATUS-SERVICE</code>, and <code>DAMAGE-ASSESSMENT-SERVICE</code>, each with a public IP.</li>
+  <li><code>curl http://&lt;PUBLIC_IP&gt;:8080/api/policies/SM-10001</code> returns the seeded holder after account 2 is up.</li>
+  <li>A photo upload to port 8080 returns <code>202</code>, and the later poll reaches <code>NOTIFIED</code>.</li>
+</ul>
+<p>Send your EC2 public IP to the group. Account 3 also puts it on the RDS security group so notification can open <code>notificationdb</code>.</p>
+</section>
+
+<section class="account follow">
+<p class="kicker">Account 2</p>
+<h1>Policy</h1>
+<p>You run <code>policy-service</code> on port 8082 and you create the only database it uses, <code>policydb</code>. You do not create a bucket, a queue, or a topic. Complete the shared host setup after account 4 has pushed the images. The access key is used only for <code>docker login</code>. It is not placed in the policy container.</p>
+
+<h2>RDS <code>shield-policy</code></h2>
+<p>Create the database in the same region as the EC2 instance. Leave Multi-AZ off. Storage can stay at 20 GiB.</p>
+<ol class="steps">
+  <li>RDS, Create database, PostgreSQL 16. Template: Free tier, or Dev/Test if Free tier is not offered. Class <code>db.t3.micro</code>.</li>
+  <li>Master username <code>shield</code>. Choose a password and keep it. Initial database name <code>policydb</code>.</li>
+  <li>Public access: Yes. VPC security group: create <code>shield-policy-db</code>.</li>
+</ol>
+<p>On <code>shield-policy-db</code>, allow PostgreSQL port 5432 only from this account’s EC2 security group. The database does not accept connections from the other accounts.</p>
+
+<h2>Security group <code>shield-policy</code></h2>
+<p>Attach this group to the EC2 instance. Account 1’s gateway reads a policy. Account 4’s intake checks the policy before it stores a photo.</p>
+<table>
+  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
+    <tr><td>Custom TCP</td><td>8082</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8082</td><td>Public IP of account 4, as <code>x.x.x.x/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Environment and start</h2>
+<pre>cp deploy/env/account-2.env.example deploy/env/account-2.env</pre>
+<p><code>PUBLIC_IP</code> is this instance’s public IPv4 address. <code>DISCOVERY_PUBLIC_IP</code> comes from account 1. <code>ECR_REGISTRY</code> and <code>AWS_REGION</code> come from account 4. <code>DB_USERNAME</code> is <code>shield</code>.</p>
+<pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/policydb?sslmode=require</pre>
+<pre>docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
+docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d</pre>
+<p>The service creates the <code>policies</code> table and seeds <code>SM-10001</code> (active) and <code>SM-10002</code> (lapsed) when the table is empty.</p>
+<p>You are done when Eureka on account 1 shows <code>POLICY-SERVICE</code> UP at your public IP, port 8082, and this call returns <code>"status":"ACTIVE"</code>:</p>
+<pre>curl http://&lt;account-1-public-ip&gt;:8080/api/policies/SM-10001</pre>
+<p>Send your EC2 public IP to account 1 and to account 4. Account 4 sets <code>POLICY_PUBLIC_IP</code>.</p>
+</section>
+
+<section class="account">
+<p class="kicker">Account 3</p>
+<h1>Record</h1>
+<p>You run <code>claims-record-service</code> on port 8083. You create one RDS instance with two databases: <code>claimsdb</code> for this service, and <code>notificationdb</code> for the notification container in account 1. You do not create a bucket, a queue, or a topic.</p>
+
+<h2>RDS <code>shield-record</code></h2>
+<ol class="steps">
+  <li>RDS, Create database, PostgreSQL 16. Template: Free tier, or Dev/Test. Class <code>db.t3.micro</code>. Leave Multi-AZ off.</li>
+  <li>Master username <code>shield</code>. Initial database name <code>claimsdb</code>.</li>
+  <li>Public access: Yes. The notification service in account 1 connects over this public endpoint. VPC security group: create <code>shield-record-db</code>.</li>
+</ol>
+<table>
+  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>PostgreSQL</td><td>5432</td><td>The security group of this account’s EC2 instance</td></tr>
+    <tr><td>PostgreSQL</td><td>5432</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+  </tbody>
+</table>
+<p>Create the second database from this EC2 instance:</p>
+<pre>docker run --rm -e PGPASSWORD='the-master-password' postgres:16-alpine \
+  psql -h &lt;rds-endpoint&gt; -U shield -d claimsdb \
+  -c 'CREATE DATABASE notificationdb;'</pre>
+
+<h2>Security group <code>shield-record</code></h2>
+<p>Account 1’s notification service, account 4’s intake, and account 5’s assessment and status all call port 8083. The gateway does not.</p>
+<table>
+  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 4, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 5, as <code>x.x.x.x/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Environment and start</h2>
+<pre>cp deploy/env/account-3.env.example deploy/env/account-3.env</pre>
+<p><code>CLAIMS_DB_URL</code> uses <code>claimsdb</code>. Account 1 uses the same host, username, and password with database name <code>notificationdb</code>.</p>
+<pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/claimsdb?sslmode=require</pre>
+<pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
+docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
+<p>You are done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> UP at your public IP, port 8083.</p>
+<p>Send your EC2 public IP to accounts 1, 4, and 5. They set <code>RECORD_PUBLIC_IP</code>. Send account 1 the RDS endpoint, username <code>shield</code>, the master password, and this JDBC URL:</p>
+<pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
+</section>
+
+<section class="account">
+<p class="kicker">Account 4</p>
+<h1>Photos and queues</h1>
+<p>You run <code>claims-intake-service</code> on port 8081. You also create the shared resources the other accounts call: the container registry, the photo bucket, the three queues, the notification topic, and the access key. Do this before the other four start their containers.</p>
+<p>Pick one region and tell the group. The bucket name is global. <code>shield-claim-images</code> is the name in the code. If S3 says that name is taken, choose <code>shield-claim-images-&lt;group&gt;</code>, put that name in <code>deploy/iam-lab-keys.json</code>, and set <code>APP_AWS_BUCKET</code> to it in your env file and in account 5’s env file.</p>
+
+<h2>ECR repositories</h2>
+<p>With an admin user of this account, run <code>aws configure</code> and then <code>sh deploy/create-ecr-repos.sh</code>. That creates one repository per service: discovery, gateway, policy, intake, record, status, assessment, and notification.</p>
+<p><code>ECR_REGISTRY</code> is <code>&lt;account-id&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com</code>. The account id comes from:</p>
+<pre>aws sts get-caller-identity --query Account --output text</pre>
+<p>Push the eight images from GitHub Actions when this account’s keys are the pipeline secrets, or from a laptop. A <code>t3.micro</code> cannot compile them. From the repository root on the laptop, after <code>docker login</code>:</p>
+<pre>for service in discovery-server api-gateway policy-service claims-intake-service \
+  claims-record-service claims-status-service damage-assessment-service notification-service
+do
+  docker build -t "$ECR_REGISTRY/shield-$service:latest" "$service"
+  docker push "$ECR_REGISTRY/shield-$service:latest"
+done</pre>
+<p>The <code>aws</code> profile, which publishes the public IP, is inside these images. Images built before that profile still register a private Docker address. Rebuild and push after this code is in the tree.</p>
+
+<h2>Access key <code>shield-lab</code></h2>
+<p>IAM, Users, Create user <code>shield-lab</code>. Attach an inline policy whose JSON is <code>deploy/iam-lab-keys.json</code>. Create an access key. The key may pull and push the images, read and write <code>s3://shield-claim-images/claims/*</code>, use the three queues, publish to the topic, and call <code>rekognition:DetectLabels</code>.</p>
+<p>Send the key id and the secret to every account so they can <code>docker login</code>. Accounts 1 and 5 also put the key in <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. Accounts 2 and 3 do not put it in their containers.</p>
+
+<h2>Bucket</h2>
+<p>S3, Create bucket. Name <code>shield-claim-images</code>, or the group name you chose. Region: the shared region. Block all public access: On. Photos are read with a 15-minute presigned URL, so the bucket stays private. Leave versioning off. The default SSE-S3 encryption is enough.</p>
+
+<h2>Queues and topic</h2>
+<p>Run these in the shared region. The dead-letter queue must exist before the intake queue, because the intake queue points at it.</p>
+<pre>aws sqs create-queue --queue-name shield-claims-intake-dlq
+aws sqs create-queue --queue-name shield-claims-estimated
+DLQ_URL=$(aws sqs get-queue-url --queue-name shield-claims-intake-dlq --query QueueUrl --output text)
+DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names QueueArn --query Attributes.QueueArn --output text)
+cat &gt; /tmp/intake-queue.json &lt;&lt; EOF
+{
+  "VisibilityTimeout": "30",
+  "RedrivePolicy": "{\"deadLetterTargetArn\":\"$DLQ_ARN\",\"maxReceiveCount\":\"3\"}"
+}
+EOF
+aws sqs create-queue --queue-name shield-claims-intake --attributes file:///tmp/intake-queue.json
+aws sns create-topic --name shield-claim-notifications</pre>
+<p>Copy the <code>TopicArn</code> from the last command and send it to account 1. It looks like <code>arn:aws:sns:ap-south-1:111122223333:shield-claim-notifications</code>. The intake queue receives the new claim. After three failed reads, SQS moves the message to <code>shield-claims-intake-dlq</code>. Assessment publishes to <code>shield-claims-estimated</code>. Notification reads that queue.</p>
+
+<h2>Security group <code>shield-intake</code></h2>
+<p>Only the gateway calls intake. Assessment reads the queue, so it does not need port 8081.</p>
+<table>
+  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
+    <tr><td>Custom TCP</td><td>8081</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Environment and start</h2>
+<p>Wait until <code>DISCOVERY_PUBLIC_IP</code>, <code>POLICY_PUBLIC_IP</code>, and <code>RECORD_PUBLIC_IP</code> are real.</p>
+<pre>cp deploy/env/account-4.env.example deploy/env/account-4.env
+docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml pull
+docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d</pre>
+<p>You are done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> UP at your public IP, port 8081, and this upload through the gateway returns <code>202</code>:</p>
+<pre>curl -F policyNumber=SM-10001 -F photo=@photo.jpg \
+  http://&lt;account-1-public-ip&gt;:8080/api/claims</pre>
+<p>Send <code>ECR_REGISTRY</code>, the region, and the <code>shield-lab</code> key to every account. Send the topic ARN and your EC2 public IP to account 1. Send the bucket name to account 5.</p>
+</section>
+
+<section class="account">
+<p class="kicker">Account 5</p>
+<h1>Assessment and status</h1>
+<p>You run two containers and create no database, bucket, queue, or topic. Start them after account 1’s discovery server and account 3’s record service are up, and after account 4 has created the bucket and the queues.</p>
+<table>
+  <thead><tr><th>Container</th><th>Port</th><th>Who may connect</th></tr></thead>
+  <tbody>
+    <tr><td>claims-status-service</td><td>8084</td><td>Account 1’s gateway</td></tr>
+    <tr><td>damage-assessment-service</td><td>8085</td><td>Nobody. It polls the intake queue and calls the record service.</td></tr>
+  </tbody>
+</table>
+
+<h2>Security group <code>shield-workers</code></h2>
+<p>Do not open 8085. Assessment makes only outbound calls. The default outbound rule covers S3, SQS, Rekognition, Eureka, and the record service.</p>
+<table>
+  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
+    <tr><td>Custom TCP</td><td>8084</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Values, environment, and start</h2>
+<p>From account 4, take <code>ECR_REGISTRY</code>, the region, the <code>shield-lab</code> key, and the bucket name. From account 1, take <code>DISCOVERY_PUBLIC_IP</code>. From account 3, take <code>RECORD_PUBLIC_IP</code>. The queues are looked up by name with account 4’s key. You do not create them. <code>APP_REKOGNITION_MODE</code> is already <code>aws</code> in <code>deploy/account-5.yml</code>, so label detection runs with account 4’s key.</p>
+<pre>cp deploy/env/account-5.env.example deploy/env/account-5.env
+docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
+docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
+<p>You are done when Eureka shows <code>CLAIMS-STATUS-SERVICE</code> and <code>DAMAGE-ASSESSMENT-SERVICE</code> UP at your public IP, on ports 8084 and 8085. After intake accepts a claim, the poll through account 1 moves from <code>QUEUED</code> to <code>ASSESSING</code>, then <code>ESTIMATED</code>, then <code>NOTIFIED</code>. The poll body includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. That URL is valid for 15 minutes.</p>
+<p>Send your EC2 public IP to account 1, so it can open Eureka port 8761, and to account 3, so it can open port 8083.</p>
+</section>
+
+<section class="account">
+<p class="kicker">Handoff</p>
+<h1>09 — What each account sends</h1>
+<p>Write these down as they appear. Later accounts cannot fill an env file until these values exist. On the Eureka page, a <code>172</code> address means that host’s <code>PUBLIC_IP</code> was missing at startup.</p>
+<table>
+  <thead><tr><th>From</th><th>Send</th><th>To</th></tr></thead>
+  <tbody>
+    <tr><td>Account 4</td><td><code>ECR_REGISTRY</code>, region, and the <code>shield-lab</code> access key</td><td>All accounts</td></tr>
+    <tr><td>Account 4</td><td>SNS topic ARN and EC2 public IP</td><td>Account 1</td></tr>
+    <tr><td>Account 4</td><td>Bucket name</td><td>Account 5</td></tr>
+    <tr><td>Account 1</td><td>EC2 public IP, used as <code>DISCOVERY_PUBLIC_IP</code></td><td>Accounts 2, 3, 4, and 5</td></tr>
+    <tr><td>Account 2</td><td>EC2 public IP, used as <code>POLICY_PUBLIC_IP</code></td><td>Accounts 1 and 4</td></tr>
+    <tr><td>Account 3</td><td>EC2 public IP, used as <code>RECORD_PUBLIC_IP</code></td><td>Accounts 1, 4, and 5</td></tr>
+    <tr><td>Account 3</td><td>RDS endpoint, user <code>shield</code>, password, and the <code>notificationdb</code> JDBC URL</td><td>Account 1</td></tr>
+    <tr><td>Account 5</td><td>EC2 public IP</td><td>Accounts 1 and 3</td></tr>
+  </tbody>
+</table>
+</section>
+
+</body>
+</html>

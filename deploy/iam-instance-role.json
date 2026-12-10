@@ -1,0 +1,56 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EcrPull",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:GetAuthorizationToken",
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ClaimImages",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::shield-claim-images/claims/*"
+    },
+    {
+      "Sid": "ClaimQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueUrl",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": [
+        "arn:aws:sqs:*:*:shield-claims-intake",
+        "arn:aws:sqs:*:*:shield-claims-intake-dlq",
+        "arn:aws:sqs:*:*:shield-claims-estimated"
+      ]
+    },
+    {
+      "Sid": "ClaimNotice",
+      "Effect": "Allow",
+      "Action": ["sns:Publish", "sns:CreateTopic"],
+      "Resource": "arn:aws:sns:*:*:shield-claim-notifications"
+    },
+    {
+      "Sid": "DamageLabels",
+      "Effect": "Allow",
+      "Action": ["rekognition:DetectLabels"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadSecrets",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParameter"],
+      "Resource": "arn:aws:ssm:*:*:parameter/shield/*"
+    }
+  ]
+}

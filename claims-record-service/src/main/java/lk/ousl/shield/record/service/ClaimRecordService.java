@@ -1,0 +1,60 @@
+package lk.ousl.shield.record.service;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import lk.ousl.shield.record.dto.ClaimResponse;
+import lk.ousl.shield.record.dto.CreateClaimRequest;
+import lk.ousl.shield.record.dto.UpdateClaimRequest;
+import lk.ousl.shield.record.exception.ClaimNotFoundException;
+import lk.ousl.shield.record.model.ClaimRecord;
+import lk.ousl.shield.record.model.ClaimStatus;
+import lk.ousl.shield.record.repository.ClaimRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ClaimRecordService {
+
+    private final ClaimRepository claims;
+
+    public ClaimRecordService(ClaimRepository claims) {
+        this.claims = claims;
+    }
+
+    @Transactional
+    public ClaimResponse create(CreateClaimRequest request) {
+        return claims.findById(request.claimId())
+                .map(ClaimResponse::from)
+                .orElseGet(() -> ClaimResponse.from(claims.save(new ClaimRecord(
+                        request.claimId(),
+                        request.policyNumber(),
+                        request.s3Bucket(),
+                        request.s3Key(),
+                        request.submittedAt()))));
+    }
+
+    @Transactional
+    public ClaimResponse update(UUID claimId, UpdateClaimRequest request) {
+        ClaimRecord claim = claims.findById(claimId).orElseThrow(() -> new ClaimNotFoundException(claimId));
+        if (claim.getStatus() == ClaimStatus.NOTIFIED && request.status() != ClaimStatus.NOTIFIED) {
+            return ClaimResponse.from(claim);
+        }
+        claim.apply(
+                request.status(),
+                request.labels() != null ? request.labels() : claim.getLabels(),
+                request.severity() != null ? request.severity() : claim.getSeverity(),
+                request.costBand() != null ? request.costBand() : claim.getCostBand(),
+                Instant.now());
+        return ClaimResponse.from(claim);
+    }
+
+    public ClaimResponse get(UUID claimId) {
+        return claims.findById(claimId).map(ClaimResponse::from)
+                .orElseThrow(() -> new ClaimNotFoundException(claimId));
+    }
+
+    public List<ClaimResponse> byStatus(ClaimStatus status) {
+        return claims.findByStatus(status).stream().map(ClaimResponse::from).toList();
+    }
+}

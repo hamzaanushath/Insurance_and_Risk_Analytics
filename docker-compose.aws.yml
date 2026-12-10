@@ -1,0 +1,86 @@
+# One EC2 host, one AWS account. Images come from ECR. Postgres is RDS.
+# The five-account lab uses deploy/account-1.yml through deploy/account-5.yml instead of this file.
+services:
+  discovery-server:
+    image: ${ECR_REGISTRY}/shield-discovery-server:latest
+    environment:
+      SERVER_PORT: "8761"
+
+  policy-service:
+    image: ${ECR_REGISTRY}/shield-policy-service:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      SPRING_DATASOURCE_URL: ${POLICY_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - discovery-server
+
+  claims-record-service:
+    image: ${ECR_REGISTRY}/shield-claims-record-service:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      SPRING_DATASOURCE_URL: ${CLAIMS_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - discovery-server
+
+  notification-service:
+    image: ${ECR_REGISTRY}/shield-notification-service:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      SPRING_DATASOURCE_URL: ${NOTIFICATION_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      APP_RECORD_URL: http://claims-record-service:8083
+      APP_AWS_REGION: ${AWS_REGION}
+      APP_SNS_TOPIC_ARN: ${SNS_TOPIC_ARN}
+    depends_on:
+      - discovery-server
+      - claims-record-service
+
+  claims-intake-service:
+    image: ${ECR_REGISTRY}/shield-claims-intake-service:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_AWS_REGION: ${AWS_REGION}
+      APP_POLICY_URL: http://policy-service:8082
+      APP_RECORD_URL: http://claims-record-service:8083
+    depends_on:
+      - discovery-server
+      - policy-service
+      - claims-record-service
+
+  claims-status-service:
+    image: ${ECR_REGISTRY}/shield-claims-status-service:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_AWS_REGION: ${AWS_REGION}
+      APP_RECORD_URL: http://claims-record-service:8083
+    depends_on:
+      - discovery-server
+      - claims-record-service
+
+  damage-assessment-service:
+    image: ${ECR_REGISTRY}/shield-damage-assessment-service:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      APP_AWS_REGION: ${AWS_REGION}
+      APP_RECORD_URL: http://claims-record-service:8083
+      APP_REKOGNITION_MODE: aws
+    depends_on:
+      - discovery-server
+      - claims-record-service
+
+  api-gateway:
+    image: ${ECR_REGISTRY}/shield-api-gateway:latest
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-server
+      - claims-intake-service
+      - claims-status-service
+      - policy-service

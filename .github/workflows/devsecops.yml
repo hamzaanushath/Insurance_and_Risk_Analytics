@@ -1,0 +1,91 @@
+name: Shield Mutual DevSecOps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - discovery-server
+          - api-gateway
+          - policy-service
+          - claims-intake-service
+          - claims-record-service
+          - claims-status-service
+          - damage-assessment-service
+          - notification-service
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Unit tests
+        run: mvn -B test
+
+      - name: OWASP dependency check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: mvn -B org.owasp:dependency-check-maven:12.1.3:check -DfailBuildOnCVSS=7
+
+      - name: SonarQube
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: mvn -B -DskipTests verify sonar:sonar -Dsonar.qualitygate.wait=true
+
+      - name: Build image
+        run: docker build --provenance=false -t shield-${{ matrix.service }}:${{ github.sha }} .
+
+      - name: Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: shield-${{ matrix.service }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL
+          exit-code: "1"
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Push image
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          IMAGE="${ACCOUNT}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/shield-${{ matrix.service }}:latest"
+          docker tag shield-${{ matrix.service }}:${{ github.sha }} "$IMAGE"
+          docker push "$IMAGE"
+
+  deploy:
+    needs: build
+    if: ${{ vars.EC2_INSTANCE_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Restart the single host
+        run: |
+          aws ssm send-command \
+            --instance-ids "${{ vars.EC2_INSTANCE_ID }}" \
+            --document-name AWS-RunShellScript \
+            --comment "Shield Mutual compose pull" \
+            --parameters 'commands=["cd /opt/shield && docker compose -f docker-compose.aws.yml pull && docker compose -f docker-compose.aws.yml up -d"]'

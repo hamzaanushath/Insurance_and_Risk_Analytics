@@ -1,0 +1,32 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: damage-assessment-service
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+app:
+  record-url: ${APP_RECORD_URL:http://localhost:8083}
+  rekognition:
+    mode: ${APP_REKOGNITION_MODE:stub}
+  aws:
+    region: ${APP_AWS_REGION:us-east-1}
+    endpoint: ${APP_AWS_ENDPOINT:}
+    access-key: ${APP_AWS_ACCESS_KEY:}
+    secret-key: ${APP_AWS_SECRET_KEY:}
+    bucket: ${APP_AWS_BUCKET:shield-claim-images}
+    intake-queue: shield-claims-intake
+    estimated-queue: shield-claims-estimated
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

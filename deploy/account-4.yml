@@ -1,0 +1,18 @@
+# Account 4: claims-intake-service. This account also owns the bucket, queues, topic, and container images.
+services:
+  claims-intake-service:
+    image: ${ECR_REGISTRY}/shield-claims-intake-service:latest
+    environment:
+      SERVER_PORT: "8081"
+      SPRING_PROFILES_ACTIVE: aws
+      EUREKA_URL: http://${DISCOVERY_PUBLIC_IP}:8761/eureka
+      EUREKA_INSTANCE_IP_ADDRESS: ${PUBLIC_IP}
+      APP_AWS_REGION: ${AWS_REGION}
+      APP_AWS_ACCESS_KEY: ${APP_AWS_ACCESS_KEY}
+      APP_AWS_SECRET_KEY: ${APP_AWS_SECRET_KEY}
+      APP_AWS_BUCKET: ${APP_AWS_BUCKET:-shield-claim-images}
+      APP_POLICY_URL: http://${POLICY_PUBLIC_IP}:8082
+      APP_RECORD_URL: http://${RECORD_PUBLIC_IP}:8083
+    ports:
+      - "8081:8081"
+    restart: unless-stopped

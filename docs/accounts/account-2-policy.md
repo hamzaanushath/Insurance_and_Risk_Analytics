@@ -1,0 +1,73 @@
+# Account 2 — Policy
+
+You run `policy-service` on port 8082 and you create the only database it uses, `policydb`. You do not create a bucket, a queue, or a topic.
+
+Do the [shared EC2 and Docker setup](README.md) after account 4 has pushed the images and given you the registry address and the access key. The access key is used only for `docker login`. It is not placed in the policy container.
+
+## RDS
+
+In the same region as the EC2 instance:
+
+1. RDS, Create database, PostgreSQL 16.
+2. Template: Free tier, or Dev/Test if Free tier is not offered. Class `db.t3.micro`.
+3. Identifier `shield-policy`.
+4. Master username `shield`. Choose a password and keep it.
+5. Initial database name `policydb`.
+6. Public access: **Yes**.
+7. VPC security group: create `shield-policy-db`.
+8. Storage can stay at the default 20 GiB. Leave Multi-AZ off.
+
+On `shield-policy-db`, inbound rule:
+
+| Type | Port | Source |
+|---|---|---|
+| PostgreSQL | 5432 | The security group of this account's EC2 instance |
+
+The database does not accept connections from the other accounts.
+
+## Security group `shield-policy` on the EC2 instance
+
+| Type | Port | Source |
+|---|---|---|
+| SSH | 22 | Your own IP |
+| Custom TCP | 8082 | Public IP of account 1, as `x.x.x.x/32` |
+| Custom TCP | 8082 | Public IP of account 4, as `x.x.x.x/32` |
+
+Account 1's gateway reads a policy. Account 4's intake checks the policy before it stores a photo. No other account needs this port.
+
+## Environment file
+
+```bash
+cp deploy/env/account-2.env.example deploy/env/account-2.env
+```
+
+- `PUBLIC_IP` is this instance's public IPv4 address.
+- `DISCOVERY_PUBLIC_IP` comes from account 1.
+- `POLICY_DB_URL` is `jdbc:postgresql://<rds-endpoint>:5432/policydb?sslmode=require`.
+- `DB_USERNAME` is `shield`. `DB_PASSWORD` is the master password.
+- `ECR_REGISTRY` and `AWS_REGION` come from account 4.
+
+## Start
+
+```bash
+docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
+docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
+```
+
+The service creates the `policies` table and seeds `SM-10001` (active) and `SM-10002` (lapsed) when the table is empty.
+
+## Done when
+
+On account 1's Eureka page, `POLICY-SERVICE` is UP at `<your public IP>:8082`.
+
+From account 1:
+
+```bash
+curl http://<account-1-public-ip>:8080/api/policies/SM-10001
+```
+
+The body has `"status":"ACTIVE"`.
+
+## Send to the group
+
+Send your EC2 public IP to account 1 (for the security group on port 8082, and so account 1 can tell account 4) and to account 4. Account 4 sets `POLICY_PUBLIC_IP`.

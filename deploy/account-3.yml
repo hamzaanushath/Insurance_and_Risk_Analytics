@@ -1,0 +1,15 @@
+# Account 3: claims-record-service. RDS holds claimsdb and notificationdb.
+services:
+  claims-record-service:
+    image: ${ECR_REGISTRY}/shield-claims-record-service:latest
+    environment:
+      SERVER_PORT: "8083"
+      SPRING_PROFILES_ACTIVE: aws
+      EUREKA_URL: http://${DISCOVERY_PUBLIC_IP}:8761/eureka
+      EUREKA_INSTANCE_IP_ADDRESS: ${PUBLIC_IP}
+      SPRING_DATASOURCE_URL: ${CLAIMS_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "8083:8083"
+    restart: unless-stopped

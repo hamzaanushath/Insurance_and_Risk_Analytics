@@ -1,0 +1,44 @@
+# Account 1: discovery-server, api-gateway, notification-service.
+# This account creates no database, bucket, queue, or topic.
+services:
+  discovery-server:
+    image: ${ECR_REGISTRY}/shield-discovery-server:latest
+    environment:
+      SERVER_PORT: "8761"
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+
+  api-gateway:
+    image: ${ECR_REGISTRY}/shield-api-gateway:latest
+    environment:
+      SERVER_PORT: "8080"
+      SPRING_PROFILES_ACTIVE: aws
+      EUREKA_URL: http://discovery-server:8761/eureka
+      EUREKA_INSTANCE_IP_ADDRESS: ${PUBLIC_IP}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-server
+    restart: unless-stopped
+
+  notification-service:
+    image: ${ECR_REGISTRY}/shield-notification-service:latest
+    environment:
+      SERVER_PORT: "8086"
+      SPRING_PROFILES_ACTIVE: aws
+      EUREKA_URL: http://discovery-server:8761/eureka
+      EUREKA_INSTANCE_IP_ADDRESS: ${PUBLIC_IP}
+      SPRING_DATASOURCE_URL: ${NOTIFICATION_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      APP_RECORD_URL: http://${RECORD_PUBLIC_IP}:8083
+      APP_AWS_REGION: ${AWS_REGION}
+      APP_AWS_ACCESS_KEY: ${APP_AWS_ACCESS_KEY}
+      APP_AWS_SECRET_KEY: ${APP_AWS_SECRET_KEY}
+      APP_SNS_TOPIC_ARN: ${SNS_TOPIC_ARN}
+    ports:
+      - "8086:8086"
+    depends_on:
+      - discovery-server
+    restart: unless-stopped

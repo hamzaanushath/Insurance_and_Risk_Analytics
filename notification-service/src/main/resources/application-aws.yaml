@@ -1,0 +1,7 @@
+eureka:
+  instance:
+    prefer-ip-address: true
+    ip-address: ${EUREKA_INSTANCE_IP_ADDRESS}
+    hostname: ${EUREKA_INSTANCE_IP_ADDRESS}
+    non-secure-port: ${SERVER_PORT}
+    instance-id: ${spring.application.name}:${EUREKA_INSTANCE_IP_ADDRESS}:${SERVER_PORT}
