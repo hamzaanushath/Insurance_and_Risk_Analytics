@@ -55,9 +55,9 @@ The lab runs one EC2 instance in each of five accounts. Setup for each account i
 
 | Account | Compose file | Containers |
 |---|---|---|
-| 1 Front door and notices | `deploy/account-1.yml` | discovery, gateway, notification |
+| 1 Front door and notices | `deploy/account-1.yml` | discovery, gateway, notification, RDS `notificationdb` |
 | 2 Policy | `deploy/account-2.yml` | policy-service, RDS `policydb` |
-| 3 Record | `deploy/account-3.yml` | claims-record-service, RDS `claimsdb` and `notificationdb` |
+| 3 Record | `deploy/account-3.yml` | claims-record-service, RDS `claimsdb` |
 | 4 Photos and queues | `deploy/account-4.yml` | claims-intake-service, plus the bucket, queues, topic, and ECR images |
 | 5 Assessment and status | `deploy/account-5.yml` | damage-assessment-service, claims-status-service |
 

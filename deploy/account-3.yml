@@ -1,4 +1,4 @@
-# Account 3: claims-record-service. RDS holds claimsdb and notificationdb.
+# Account 3: claims-record-service. RDS holds claimsdb.
 services:
   claims-record-service:
     image: ${ECR_REGISTRY}/shield-claims-record-service:latest

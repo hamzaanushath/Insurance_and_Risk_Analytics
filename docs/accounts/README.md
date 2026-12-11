@@ -8,9 +8,9 @@ Images are stored once, in account 4. The other four accounts pull those images 
 
 | Account | Containers | Creates in AWS | Guide |
 |---|---|---|---|
-| 1 Front door and notices | discovery-server, api-gateway, notification-service | Nothing. Uses account 3's `notificationdb` and account 4's queue and topic. | [account-1](account-1-front-door.md) |
+| 1 Front door and notices | discovery-server, api-gateway, notification-service | RDS database `notificationdb`. Uses account 4's queue and topic. | [account-1](account-1-front-door.md) |
 | 2 Policy | policy-service | RDS database `policydb` | [account-2](account-2-policy.md) |
-| 3 Record | claims-record-service | RDS databases `claimsdb` and `notificationdb` | [account-3](account-3-record.md) |
+| 3 Record | claims-record-service | RDS database `claimsdb` | [account-3](account-3-record.md) |
 | 4 Photos and queues | claims-intake-service | ECR images, S3 bucket, three SQS queues, SNS topic, the shared access key | [account-4](account-4-photos.md) |
 | 5 Assessment and status | damage-assessment-service, claims-status-service | Nothing. Uses account 4's bucket, queues, and Rekognition. | [account-5](account-5-assessment.md) |
 
@@ -18,7 +18,7 @@ Images are stored once, in account 4. The other four accounts pull those images 
 
 1. Account 4 creates the bucket, queues, topic, ECR repositories, and the access key, then pushes the eight images.
 2. Account 1 starts discovery and the gateway, and sends its public IP to the other four accounts.
-3. Accounts 2 and 3 create their RDS instances and start their services. Account 3 also creates `notificationdb` and sends that URL to account 1.
+3. Account 1 creates RDS `notificationdb`. Accounts 2 and 3 create their RDS instances and start their services.
 4. Account 4 starts intake after it has the policy and record addresses.
 5. Account 5 starts assessment and status after it has the record address and the access key.
 6. Account 1 starts notification last.

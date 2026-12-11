@@ -22,7 +22,7 @@
       color: #6A6258;
     }
     @bottom-left {
-      content: "Five-account lab setup  ·  10 December 2026";
+      content: "Five-account lab setup  ·  11 December 2026";
       font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
       font-size: 8pt;
       color: #6A6258;
@@ -305,14 +305,14 @@
     </div>
     <div>
       <span class="label">Date</span>
-      <span class="value">10 December 2026</span>
+      <span class="value">11 December 2026</span>
     </div>
   </div>
 </section>
 
 <p class="kicker">Contents</p>
 <h1>How to use this guide</h1>
-<p>One person owns one AWS account and one EC2 instance. The eight containers are split across those five instances. Every account uses the same region. The examples use <code>ap-south-1</code>. Replace that name if the group chooses another region.</p>
+<p>One person owns one AWS account and one EC2 instance. The eight containers are split across those five instances. Every account uses <code>ap-southeast-2</code>. Account 4 is <code>008485360063</code>. Its registry, shared user, and EC2 host are already created. The other four accounts still create their own hosts and fill in the values account 4 sends them.</p>
 
 <ul class="toc">
   <li><span><span class="num">01</span>Where each service runs</span></li>
@@ -337,7 +337,7 @@
     <tr>
       <td>1 Front door and notices</td>
       <td>discovery-server, api-gateway, notification-service</td>
-      <td>No database, bucket, queue, or topic. Uses <code>notificationdb</code> in account 3 and the topic in account 4.</td>
+      <td>RDS database <code>notificationdb</code>. Uses the topic in account 4. No bucket or queue.</td>
     </tr>
     <tr>
       <td>2 Policy</td>
@@ -347,7 +347,7 @@
     <tr>
       <td>3 Record</td>
       <td>claims-record-service</td>
-      <td>RDS databases <code>claimsdb</code> and <code>notificationdb</code></td>
+      <td>RDS database <code>claimsdb</code></td>
     </tr>
     <tr>
       <td>4 Photos and queues</td>
@@ -364,9 +364,9 @@
 
 <h2>02 — Order of work</h2>
 <ol class="steps">
-  <li>Account 4 creates the bucket, the queues, the topic, the ECR repositories, and the access key, then pushes the eight images.</li>
+  <li>Account 4 already has the eight ECR repositories and the user <code>shield-lab</code>. It still creates the bucket, the three queues, and the topic, then confirms the images are in the registry.</li>
   <li>Account 1 starts discovery and the gateway, and sends its public IP to the other four accounts.</li>
-  <li>Accounts 2 and 3 create their RDS instances and start their services. Account 3 also creates <code>notificationdb</code> and sends that URL to account 1.</li>
+  <li>Account 1 creates RDS <code>notificationdb</code>. Accounts 2 and 3 create their RDS instances and start their services.</li>
   <li>Account 4 starts intake after it has the policy address and the record address.</li>
   <li>Account 5 starts assessment and status after it has the record address and the access key.</li>
   <li>Account 1 starts notification last.</li>
@@ -382,10 +382,10 @@
 sudo systemctl enable --now docker
 sudo usermod -aG docker ec2-user</pre>
 <p>Log out and back in so the <code>docker</code> group applies, then clone this repository onto the instance.</p>
-<p>On every host, configure the AWS CLI with the access key created in account 4, then log Docker in to that account’s registry. <code>ECR_REGISTRY</code> is <code>&lt;account-4-id&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com</code>.</p>
+<p>On every host, configure the AWS CLI with the <code>shield-lab</code> access key from account 4, then log Docker in. <code>ECR_REGISTRY</code> is <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
 <pre>aws configure
-aws ecr get-login-password --region ap-south-1 \
-  | docker login --username AWS --password-stdin 123456789012.dkr.ecr.ap-south-1.amazonaws.com</pre>
+aws ecr get-login-password --region ap-southeast-2 \
+  | docker login --username AWS --password-stdin 008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</pre>
 <p>A <code>t3.micro</code> does not have enough memory to build the images. Pull them. Copy <code>deploy/env/account-N.env.example</code> to <code>deploy/env/account-N.env</code>, fill it in, and start with the command in that account’s section. Do not commit the filled <code>.env</code> file.</p>
 <div class="callout">
   <p class="label">Public address in Eureka</p>
@@ -395,7 +395,7 @@ aws ecr get-login-password --region ap-south-1 \
 <section class="account">
 <p class="kicker">Account 1</p>
 <h1>Front door and notices</h1>
-<p>You run three containers and create no AWS data resources. Start discovery and the gateway as soon as the images exist. Leave notification stopped until accounts 3 and 4 have sent their values.</p>
+<p>You run three containers. You create one RDS instance, <code>notificationdb</code>, for the notification container. You do not create a bucket, a queue, or a topic. Start discovery and the gateway as soon as the images exist. Leave notification stopped until this database exists, account 3 has sent its EC2 address, and account 4 has sent the access key and the topic ARN.</p>
 <table>
   <thead><tr><th>Container</th><th>Port</th><th>Who may connect</th></tr></thead>
   <tbody>
@@ -414,19 +414,28 @@ aws ecr get-login-password --region ap-south-1 \
     <tr><td>Custom TCP</td><td>8080</td><td><code>0.0.0.0/0</code></td></tr>
     <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 2, as <code>x.x.x.x/32</code></td></tr>
     <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 3, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 4, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td><code>16.176.44.41/32</code> (account 4)</td></tr>
     <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 5, as <code>x.x.x.x/32</code></td></tr>
   </tbody>
 </table>
 
+<h2>RDS <code>shield-notify</code></h2>
+<p>Create the database in <code>ap-southeast-2</code>. Leave Multi-AZ off. Storage can stay at 20 GiB.</p>
+<ol class="steps">
+  <li>RDS, Create database, PostgreSQL 16. Template: Free tier, or Dev/Test if Free tier is not offered. Class <code>db.t3.micro</code>. Identifier <code>shield-notify</code>.</li>
+  <li>Master username <code>shield</code>. Choose a password and keep it. Initial database name <code>notificationdb</code>.</li>
+  <li>Public access: Yes. VPC security group: create <code>shield-notify-db</code> and allow PostgreSQL port 5432 only from <code>shield-front</code>.</li>
+</ol>
+<p>The other accounts do not connect to this database.</p>
+
 <h2>Values you collect</h2>
-<p>From account 3: the RDS endpoint, the database username and password, and confirmation that <code>notificationdb</code> exists. From account 4: <code>ECR_REGISTRY</code>, the region, the access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. From your own EC2 console, copy the public IPv4 address. That value is <code>PUBLIC_IP</code>.</p>
+<p>From account 4: registry <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, the <code>shield-lab</code> access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. Account 4’s host address, for the Eureka rule above, is <code>16.176.44.41</code>. From your own EC2 console, copy the public IPv4 address. That value is <code>PUBLIC_IP</code>. From account 3, take only the EC2 public IP.</p>
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-1.env.example deploy/env/account-1.env</pre>
-<p>Set <code>NOTIFICATION_DB_URL</code> to:</p>
-<pre>jdbc:postgresql://&lt;account-3-rds-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
-<p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code>, and <code>SNS_TOPIC_ARN</code> from account 4. Discovery and the gateway can start before the database URL is known.</p>
+<p>Set <code>NOTIFICATION_DB_URL</code> to this account’s RDS endpoint. <code>DB_USERNAME</code> is <code>shield</code>. <code>DB_PASSWORD</code> is the master password.</p>
+<pre>jdbc:postgresql://&lt;shield-notify-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
+<p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code>, and <code>SNS_TOPIC_ARN</code> from account 4. Discovery and the gateway can start before the database exists.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
 <p>Open <code>http://&lt;PUBLIC_IP&gt;:8761</code>. Send <code>PUBLIC_IP</code> to accounts 2, 3, 4, and 5. They use it as <code>DISCOVERY_PUBLIC_IP</code>. After accounts 3 and 4 are up, start notification as well:</p>
@@ -438,7 +447,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
   <li><code>curl http://&lt;PUBLIC_IP&gt;:8080/api/policies/SM-10001</code> returns the seeded holder after account 2 is up.</li>
   <li>A photo upload to port 8080 returns <code>202</code>, and the later poll reaches <code>NOTIFIED</code>.</li>
 </ul>
-<p>Send your EC2 public IP to the group. Account 3 also puts it on the RDS security group so notification can open <code>notificationdb</code>.</p>
+<p>Send your EC2 public IP to the group. The other four accounts use it as <code>DISCOVERY_PUBLIC_IP</code>.</p>
 </section>
 
 <section class="account follow">
@@ -462,7 +471,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
   <tbody>
     <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
     <tr><td>Custom TCP</td><td>8082</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8082</td><td>Public IP of account 4, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8082</td><td><code>16.176.44.41/32</code> (account 4)</td></tr>
   </tbody>
 </table>
 
@@ -481,25 +490,15 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 <section class="account">
 <p class="kicker">Account 3</p>
 <h1>Record</h1>
-<p>You run <code>claims-record-service</code> on port 8083. You create one RDS instance with two databases: <code>claimsdb</code> for this service, and <code>notificationdb</code> for the notification container in account 1. You do not create a bucket, a queue, or a topic.</p>
+<p>You run <code>claims-record-service</code> on port 8083. You create one RDS instance, <code>claimsdb</code>, for this service. Account 1 keeps <code>notificationdb</code> on its own instance. You do not create a bucket, a queue, or a topic.</p>
 
 <h2>RDS <code>shield-record</code></h2>
 <ol class="steps">
   <li>RDS, Create database, PostgreSQL 16. Template: Free tier, or Dev/Test. Class <code>db.t3.micro</code>. Leave Multi-AZ off.</li>
   <li>Master username <code>shield</code>. Initial database name <code>claimsdb</code>.</li>
-  <li>Public access: Yes. The notification service in account 1 connects over this public endpoint. VPC security group: create <code>shield-record-db</code>.</li>
+  <li>Public access: Yes. VPC security group: create <code>shield-record-db</code> and allow PostgreSQL port 5432 only from this account’s EC2 security group.</li>
 </ol>
-<table>
-  <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
-  <tbody>
-    <tr><td>PostgreSQL</td><td>5432</td><td>The security group of this account’s EC2 instance</td></tr>
-    <tr><td>PostgreSQL</td><td>5432</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
-  </tbody>
-</table>
-<p>Create the second database from this EC2 instance:</p>
-<pre>docker run --rm -e PGPASSWORD='the-master-password' postgres:16-alpine \
-  psql -h &lt;rds-endpoint&gt; -U shield -d claimsdb \
-  -c 'CREATE DATABASE notificationdb;'</pre>
+<p>The other accounts do not connect to this database.</p>
 
 <h2>Security group <code>shield-record</code></h2>
 <p>Account 1’s notification service, account 4’s intake, and account 5’s assessment and status all call port 8083. The gateway does not.</p>
@@ -508,44 +507,52 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
   <tbody>
     <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
     <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 4, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td><code>16.176.44.41/32</code> (account 4)</td></tr>
     <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 5, as <code>x.x.x.x/32</code></td></tr>
   </tbody>
 </table>
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-3.env.example deploy/env/account-3.env</pre>
-<p><code>CLAIMS_DB_URL</code> uses <code>claimsdb</code>. Account 1 uses the same host, username, and password with database name <code>notificationdb</code>.</p>
+<p><code>CLAIMS_DB_URL</code> uses <code>claimsdb</code> on this account’s RDS instance.</p>
 <pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/claimsdb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
 docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
 <p>You are done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> UP at your public IP, port 8083.</p>
-<p>Send your EC2 public IP to accounts 1, 4, and 5. They set <code>RECORD_PUBLIC_IP</code>. Send account 1 the RDS endpoint, username <code>shield</code>, the master password, and this JDBC URL:</p>
-<pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
+<p>Send your EC2 public IP to accounts 1, 4, and 5. They set <code>RECORD_PUBLIC_IP</code>.</p>
 </section>
 
 <section class="account">
 <p class="kicker">Account 4</p>
 <h1>Photos and queues</h1>
-<p>You run <code>claims-intake-service</code> on port 8081. You also create the shared resources the other accounts call: the container registry, the photo bucket, the three queues, the notification topic, and the access key. Do this before the other four start their containers.</p>
-<p>Pick one region and tell the group. The bucket name is global. <code>shield-claim-images</code> is the name in the code. If S3 says that name is taken, choose <code>shield-claim-images-&lt;group&gt;</code>, put that name in <code>deploy/iam-lab-keys.json</code>, and set <code>APP_AWS_BUCKET</code> to it in your env file and in account 5’s env file.</p>
+<p>You run <code>claims-intake-service</code> on port 8081. Account <code>008485360063</code> in <code>ap-southeast-2</code> already holds the registry and the shared user. The photo bucket, the three queues, and the notification topic are still to be created in this same region before the other accounts start their containers.</p>
+<p>The bucket name is global. <code>shield-claim-images</code> is the name in the code. If S3 says that name is taken, choose <code>shield-claim-images-&lt;group&gt;</code>, put that name in <code>deploy/iam-lab-keys.json</code>, and set <code>APP_AWS_BUCKET</code> to it in your env file and in account 5’s env file.</p>
 
-<h2>ECR repositories</h2>
-<p>With an admin user of this account, run <code>aws configure</code> and then <code>sh deploy/create-ecr-repos.sh</code>. That creates one repository per service: discovery, gateway, policy, intake, record, status, assessment, and notification.</p>
-<p><code>ECR_REGISTRY</code> is <code>&lt;account-id&gt;.dkr.ecr.&lt;region&gt;.amazonaws.com</code>. The account id comes from:</p>
-<pre>aws sts get-caller-identity --query Account --output text</pre>
-<p>Push the eight images from GitHub Actions when this account’s keys are the pipeline secrets, or from a laptop. A <code>t3.micro</code> cannot compile them. From the repository root on the laptop, after <code>docker login</code>:</p>
-<pre>for service in discovery-server api-gateway policy-service claims-intake-service \
-  claims-record-service claims-status-service damage-assessment-service notification-service
-do
-  docker build -t "$ECR_REGISTRY/shield-$service:latest" "$service"
-  docker push "$ECR_REGISTRY/shield-$service:latest"
-done</pre>
-<p>The <code>aws</code> profile, which publishes the public IP, is inside these images. Images built before that profile still register a private Docker address. Rebuild and push after this code is in the tree.</p>
+<h2>What is already in this account</h2>
+<table>
+  <thead><tr><th>Item</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Account</td><td><code>008485360063</code></td></tr>
+    <tr><td>Region</td><td><code>ap-southeast-2</code></td></tr>
+    <tr><td>ECR registry</td><td><code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code></td></tr>
+    <tr><td>EC2 name</td><td><code>MP-SERVER</code></td></tr>
+    <tr><td>Instance id</td><td><code>i-0f47263686033decc</code></td></tr>
+    <tr><td>Public IPv4</td><td><code>16.176.44.41</code> (Elastic IP)</td></tr>
+    <tr><td>Private IPv4</td><td><code>10.0.2.189</code></td></tr>
+    <tr><td>Type and image</td><td><code>t3.micro</code>, Amazon Linux 2023, subnet in <code>ap-southeast-2a</code></td></tr>
+    <tr><td>VPC</td><td><code>vpc-09eec2c03c061c05c</code> (MINI-PROJECT-vpc)</td></tr>
+    <tr><td>Instance role</td><td><code>EC2-SSM-Managed-Role</code></td></tr>
+    <tr><td>IAM user</td><td><code>shield-lab</code>, <code>arn:aws:iam::008485360063:user/shield-lab</code></td></tr>
+    <tr><td>Attached policy</td><td><code>AdministratorAccess</code></td></tr>
+    <tr><td>Access key</td><td><code>AKIAQD6OEKG73CQUEFBJ</code>, active. The secret is not written in this document.</td></tr>
+  </tbody>
+</table>
+<p>The eight repositories already exist and are mutable, with AES-256 encryption. Images were pushed on 10 December 2026. The repository names are <code>shield-discovery-server</code>, <code>shield-api-gateway</code>, <code>shield-policy-service</code>, <code>shield-claims-intake-service</code>, <code>shield-claims-record-service</code>, <code>shield-claims-status-service</code>, <code>shield-damage-assessment-service</code>, and <code>shield-notification-service</code>.</p>
+<p>GitHub Actions pushes with the user <code>IAM-Docker-Access</code> in this same account. That user is separate from <code>shield-lab</code>. The pipeline’s repository variable <code>EC2_INSTANCE_ID</code>, when set, must be <code>i-0f47263686033decc</code>. On the EC2 page this host still shows Managed as false, so Systems Manager cannot run a command on it until Fleet Manager lists it as Online. The five accounts still start their own containers with <code>docker compose</code>. The pipeline restart applies only to this one host.</p>
+<p><code>PUBLIC_IP</code> for this host is <code>16.176.44.41</code>. A <code>t3.micro</code> does not have enough memory to build the images. Pull the images that are already in the registry.</p>
 
 <h2>Access key <code>shield-lab</code></h2>
-<p>IAM, Users, Create user <code>shield-lab</code>. Attach an inline policy whose JSON is <code>deploy/iam-lab-keys.json</code>. Create an access key. The key may pull and push the images, read and write <code>s3://shield-claim-images/claims/*</code>, use the three queues, publish to the topic, and call <code>rekognition:DetectLabels</code>.</p>
-<p>Send the key id and the secret to every account so they can <code>docker login</code>. Accounts 1 and 5 also put the key in <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. Accounts 2 and 3 do not put it in their containers.</p>
+<p>The user and its active access key already exist, with <code>AdministratorAccess</code> attached directly. Send the key id and the secret to every account so they can <code>docker login</code>. Accounts 1 and 5 also put the key in <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. Accounts 2 and 3 do not put it in their containers. The key had not been used at the time it was created on 11 December 2026.</p>
 
 <h2>Bucket</h2>
 <p>S3, Create bucket. Name <code>shield-claim-images</code>, or the group name you chose. Region: the shared region. Block all public access: On. Photos are read with a 15-minute presigned URL, so the bucket stays private. Leave versioning off. The default SSE-S3 encryption is enough.</p>
@@ -564,7 +571,7 @@ cat &gt; /tmp/intake-queue.json &lt;&lt; EOF
 EOF
 aws sqs create-queue --queue-name shield-claims-intake --attributes file:///tmp/intake-queue.json
 aws sns create-topic --name shield-claim-notifications</pre>
-<p>Copy the <code>TopicArn</code> from the last command and send it to account 1. It looks like <code>arn:aws:sns:ap-south-1:111122223333:shield-claim-notifications</code>. The intake queue receives the new claim. After three failed reads, SQS moves the message to <code>shield-claims-intake-dlq</code>. Assessment publishes to <code>shield-claims-estimated</code>. Notification reads that queue.</p>
+<p>Copy the <code>TopicArn</code> from the last command and send it to account 1. It looks like <code>arn:aws:sns:ap-southeast-2:008485360063:shield-claim-notifications</code>. The intake queue receives the new claim. After three failed reads, SQS moves the message to <code>shield-claims-intake-dlq</code>. Assessment publishes to <code>shield-claims-estimated</code>. Notification reads that queue.</p>
 
 <h2>Security group <code>shield-intake</code></h2>
 <p>Only the gateway calls intake. Assessment reads the queue, so it does not need port 8081.</p>
@@ -584,7 +591,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 <p>You are done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> UP at your public IP, port 8081, and this upload through the gateway returns <code>202</code>:</p>
 <pre>curl -F policyNumber=SM-10001 -F photo=@photo.jpg \
   http://&lt;account-1-public-ip&gt;:8080/api/claims</pre>
-<p>Send <code>ECR_REGISTRY</code>, the region, and the <code>shield-lab</code> key to every account. Send the topic ARN and your EC2 public IP to account 1. Send the bucket name to account 5.</p>
+<p>Send <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key to every account. Send the topic ARN and <code>16.176.44.41</code> to account 1. Send the bucket name to account 5.</p>
 </section>
 
 <section class="account">
@@ -625,13 +632,12 @@ docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d
 <table>
   <thead><tr><th>From</th><th>Send</th><th>To</th></tr></thead>
   <tbody>
-    <tr><td>Account 4</td><td><code>ECR_REGISTRY</code>, region, and the <code>shield-lab</code> access key</td><td>All accounts</td></tr>
-    <tr><td>Account 4</td><td>SNS topic ARN and EC2 public IP</td><td>Account 1</td></tr>
+    <tr><td>Account 4</td><td><code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key <code>AKIAQD6OEKG73CQUEFBJ</code></td><td>All accounts</td></tr>
+    <tr><td>Account 4</td><td>SNS topic ARN and EC2 public IP <code>16.176.44.41</code></td><td>Account 1</td></tr>
     <tr><td>Account 4</td><td>Bucket name</td><td>Account 5</td></tr>
     <tr><td>Account 1</td><td>EC2 public IP, used as <code>DISCOVERY_PUBLIC_IP</code></td><td>Accounts 2, 3, 4, and 5</td></tr>
     <tr><td>Account 2</td><td>EC2 public IP, used as <code>POLICY_PUBLIC_IP</code></td><td>Accounts 1 and 4</td></tr>
     <tr><td>Account 3</td><td>EC2 public IP, used as <code>RECORD_PUBLIC_IP</code></td><td>Accounts 1, 4, and 5</td></tr>
-    <tr><td>Account 3</td><td>RDS endpoint, user <code>shield</code>, password, and the <code>notificationdb</code> JDBC URL</td><td>Account 1</td></tr>
     <tr><td>Account 5</td><td>EC2 public IP</td><td>Accounts 1 and 3</td></tr>
   </tbody>
 </table>

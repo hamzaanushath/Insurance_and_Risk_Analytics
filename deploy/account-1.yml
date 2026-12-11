@@ -1,5 +1,5 @@
 # Account 1: discovery-server, api-gateway, notification-service.
-# This account creates no database, bucket, queue, or topic.
+# RDS in this account holds notificationdb. No bucket, queue, or topic.
 services:
   discovery-server:
     image: ${ECR_REGISTRY}/shield-discovery-server:latest
