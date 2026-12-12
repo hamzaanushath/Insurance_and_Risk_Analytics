@@ -427,13 +427,15 @@ aws ecr get-login-password --region ap-southeast-2 \
   <li>Public access: Yes. VPC security group: create <code>shield-notify-db</code> and allow PostgreSQL port 5432 only from <code>shield-front</code>.</li>
 </ol>
 <p>The other accounts do not connect to this database.</p>
+<h2>Secret <code>notification_db_credentials</code></h2>
+<p>In Secrets Manager, same region, create a secret named <code>notification_db_credentials</code> with the JSON keys <code>username</code> and <code>password</code>. <code>username</code> is <code>shield</code>. <code>password</code> is the RDS master password. Attach an instance role that can call <code>secretsmanager:GetSecretValue</code> on that secret, and set the instance metadata hop limit to 2 so the container can use the role. The account 4 key stays in the container for SNS only.</p>
 
 <h2>Values you collect</h2>
 <p>From account 4: registry <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, the <code>shield-lab</code> access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. Account 4’s host address, for the Eureka rule above, is <code>16.176.44.41</code>. From your own EC2 console, copy the public IPv4 address. That value is <code>PUBLIC_IP</code>. From account 3, take only the EC2 public IP.</p>
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-1.env.example deploy/env/account-1.env</pre>
-<p>Set <code>NOTIFICATION_DB_URL</code> to this account’s RDS endpoint. <code>DB_USERNAME</code> is <code>shield</code>. <code>DB_PASSWORD</code> is the master password.</p>
+<p>Set <code>NOTIFICATION_DB_URL</code> to this account’s RDS endpoint. <code>NOTIFICATION_DB_SECRET</code> is <code>notification_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
 <pre>jdbc:postgresql://&lt;shield-notify-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
 <p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code>, and <code>SNS_TOPIC_ARN</code> from account 4. Discovery and the gateway can start before the database exists.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
@@ -501,6 +503,8 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
   <li>Public access: Yes. VPC security group: create <code>shield-record-db</code> and allow PostgreSQL port 5432 only from this account’s EC2 security group.</li>
 </ol>
 <p>The other accounts do not connect to this database.</p>
+<h2>Secret <code>claims_db_credentials</code></h2>
+<p>In Secrets Manager, same region, create a secret named <code>claims_db_credentials</code> with the JSON keys <code>username</code> and <code>password</code>. <code>username</code> is <code>shield</code>. <code>password</code> is the RDS master password. Attach an instance role that can call <code>secretsmanager:GetSecretValue</code> on that secret, and set the instance metadata hop limit to 2 so the container can use the role.</p>
 
 <h2>Security group <code>shield-record</code></h2>
 <p>Account 1’s notification service, account 4’s intake, and account 5’s assessment and status all call port 8083. The gateway does not.</p>
@@ -516,7 +520,7 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-3.env.example deploy/env/account-3.env</pre>
-<p><code>CLAIMS_DB_URL</code> uses <code>claimsdb</code> on this account’s RDS instance.</p>
+<p><code>CLAIMS_DB_URL</code> uses <code>claimsdb</code> on this account’s RDS instance. <code>CLAIMS_DB_SECRET</code> is <code>claims_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
 <pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/claimsdb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
 docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
