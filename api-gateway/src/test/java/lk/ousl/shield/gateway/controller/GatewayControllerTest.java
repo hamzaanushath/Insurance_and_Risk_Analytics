@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import lk.ousl.shield.gateway.client.ServiceDirectory;
+import lk.ousl.shield.gateway.exception.GlobalExceptionHandler;
 import lk.ousl.shield.gateway.service.RouteIndex;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,5 +39,17 @@ class GatewayControllerTest {
         mockMvc.perform(get("/api/gateway/services/claims-intake-service"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("http://10.0.0.8:8081"));
+    }
+
+    @Test
+    void unknownServiceReturnsNotFound() throws Exception {
+        when(directory.instances("missing")).thenThrow(new IllegalArgumentException("No route for GET /missing"));
+        var mockMvc = MockMvcBuilders.standaloneSetup(new GatewayController(new RouteIndex(), directory))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(get("/api/gateway/services/missing"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("No route for GET /missing"));
     }
 }

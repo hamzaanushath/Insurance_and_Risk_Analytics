@@ -43,7 +43,7 @@ curl http://localhost:8080/api/claims
 curl http://localhost:8080/api/claims/<claimId>
 ```
 
-The upload returns `202` with a `claimId`. Poll the second URL until `status` is `ESTIMATED` or `NOTIFIED`. A lapsed policy returns `409` and nothing is stored.
+The upload returns `202` with a `claimId`. `GET /api/claims` lists every claim. Poll one claim until `status` is `ESTIMATED` or `NOTIFIED`. A lapsed policy returns `409` and nothing is stored. The full call list is in [docs/Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf).
 
 Give Eureka a few seconds after the containers start. `http://localhost:8761` shows the registry. `GET http://localhost:8080/api/gateway/services/claims-intake-service` shows the address the gateway resolved.
 
@@ -72,3 +72,17 @@ Photos go to `s3://shield-claim-images` under `claims/{year}/{month}/{claimId}.j
 Pipeline: `.github/workflows/devsecops.yml`. A push to `main`, a pull request, or **Run workflow** on the Actions tab runs unit tests, SonarQube with the quality gate, a Docker build, Trivy (a CRITICAL finding fails the build), and an ECR push into the account that owns the GitHub AWS keys. Build those images in account 4 for this lab. If the repository variable `EC2_INSTANCE_ID` is set, Systems Manager still updates the single host only.
 
 Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SONAR_TOKEN`. Repository variable: `AWS_REGION`.
+
+## Documentation (PDF)
+
+| Document | Contents |
+| --- | --- |
+| [Shield-Mutual-Architecture-Diagram.pdf](docs/Shield-Mutual-Architecture-Diagram.pdf) | Five accounts, eight services, shared AWS, Eureka, async flow, secrets |
+| [Shield-Mutual-API-Request-Flow.pdf](docs/Shield-Mutual-API-Request-Flow.pdf) | API call map and numbered request flow for one photograph |
+| [Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf) | Public gateway routes, internal ports, curl examples |
+| [Shield-Mutual-Five-Account-Setup.pdf](docs/Shield-Mutual-Five-Account-Setup.pdf) | Per-account setup, RDS, security groups |
+| [Shield-Mutual-Inbound-Rules.pdf](docs/Shield-Mutual-Inbound-Rules.pdf) | Inbound ports by account, name, and IP |
+| [Shield-Mutual-Auto-Claims-Architecture.pdf](docs/Shield-Mutual-Auto-Claims-Architecture.pdf) | Full architecture and DevSecOps proposal |
+| [Detailed_Document.pdf](docs/Detailed_Document.pdf) | Combined reference from every doc in `docs/` |
+
+Open the live architecture view in Cursor: `canvases/shield-mutual-architecture.canvas.tsx` (beside the chat).
