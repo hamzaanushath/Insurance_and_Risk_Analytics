@@ -16,14 +16,14 @@ Create this group and attach it to the instance.
 
 | Type | Port | Source |
 |---|---|---|
-| SSH | 22 | Your own IP |
+| SSH | 22 | Thasneem’s laptop public IP, as `/32` |
 | Custom TCP | 8080 | `0.0.0.0/0` |
-| Custom TCP | 8761 | Public IP of account 2, as `x.x.x.x/32` |
-| Custom TCP | 8761 | Public IP of account 3, as `x.x.x.x/32` |
-| Custom TCP | 8761 | Public IP of account 4, as `x.x.x.x/32` |
-| Custom TCP | 8761 | Public IP of account 5, as `x.x.x.x/32` |
+| Custom TCP | 8761 | Account 2, Ashan, `52.63.44.214/32` |
+| Custom TCP | 8761 | Account 3, Fazna, `54.253.6.39/32` |
+| Custom TCP | 8761 | Account 4, Anushath, `16.176.44.41/32` |
+| Custom TCP | 8761 | Account 5, Zazna, `32.236.159.134/32` |
 
-Add each `8761` rule when that account tells you its public IP. Outbound traffic stays at the default "all".
+The four `8761` sources are the other accounts’ EC2 addresses. Outbound traffic stays at the default "all".
 
 ## RDS `shield-notify`
 

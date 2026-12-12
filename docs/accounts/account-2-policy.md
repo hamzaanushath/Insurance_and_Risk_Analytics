@@ -29,9 +29,9 @@ The database does not accept connections from the other accounts.
 
 | Type | Port | Source |
 |---|---|---|
-| SSH | 22 | Your own IP |
-| Custom TCP | 8082 | Public IP of account 1, as `x.x.x.x/32` |
-| Custom TCP | 8082 | Public IP of account 4, as `x.x.x.x/32` |
+| SSH | 22 | Ashan’s laptop public IP, as `/32` |
+| Custom TCP | 8082 | Account 1, Thasneem, `3.104.193.200/32` |
+| Custom TCP | 8082 | Account 4, Anushath, `16.176.44.41/32` |
 
 Account 1's gateway reads a policy. Account 4's intake checks the policy before it stores a photo. No other account needs this port.
 
