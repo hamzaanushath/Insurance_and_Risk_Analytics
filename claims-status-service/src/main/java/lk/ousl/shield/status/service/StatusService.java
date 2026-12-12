@@ -1,9 +1,11 @@
 package lk.ousl.shield.status.service;
 
+import java.util.List;
 import java.util.UUID;
 import lk.ousl.shield.status.client.ImageLink;
 import lk.ousl.shield.status.client.RecordClient;
 import lk.ousl.shield.status.dto.ClaimStatusResponse;
+import lk.ousl.shield.status.dto.StoredClaim;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,8 +19,15 @@ public class StatusService {
         this.images = images;
     }
 
+    public List<ClaimStatusResponse> list() {
+        return records.list().stream().map(this::toResponse).toList();
+    }
+
     public ClaimStatusResponse get(UUID claimId) {
-        var claim = records.get(claimId);
+        return toResponse(records.get(claimId));
+    }
+
+    private ClaimStatusResponse toResponse(StoredClaim claim) {
         return new ClaimStatusResponse(
                 claim.claimId(),
                 claim.policyNumber(),

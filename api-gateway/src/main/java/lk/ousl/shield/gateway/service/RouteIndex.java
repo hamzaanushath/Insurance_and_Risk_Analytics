@@ -9,10 +9,16 @@ public class RouteIndex {
         if ("POST".equals(method) && "/api/claims".equals(path)) {
             return "claims-intake-service";
         }
+        if ("GET".equals(method) && "/api/claims".equals(path)) {
+            return "claims-status-service";
+        }
         if ("GET".equals(method) && path.startsWith("/api/claims/")) {
             return "claims-status-service";
         }
         if ("POST".equals(method) && "/api/policies".equals(path)) {
+            return "policy-service";
+        }
+        if ("GET".equals(method) && "/api/policies".equals(path)) {
             return "policy-service";
         }
         if ("GET".equals(method) && path.startsWith("/api/policies/")) {

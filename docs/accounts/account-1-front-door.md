@@ -74,13 +74,13 @@ From your own EC2 console: the instance public IPv4 address. This is `PUBLIC_IP`
 cp deploy/env/account-1.env.example deploy/env/account-1.env
 ```
 
-Set `NOTIFICATION_DB_URL` to this account's RDS endpoint:
+The example file already contains this account's values. `PUBLIC_IP` is `3.104.193.200`. `RECORD_PUBLIC_IP` is Fazna's `54.253.6.39`. `NOTIFICATION_DB_URL` is:
 
 ```text
-jdbc:postgresql://<shield-notify-endpoint>:5432/notificationdb?sslmode=require
+jdbc:postgresql://database-1.c3kk8symys12.ap-southeast-2.rds.amazonaws.com:5432/notificationdb?sslmode=require
 ```
 
-`NOTIFICATION_DB_SECRET` is `notification_db_credentials`. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. `AWS_REGION` is `ap-southeast-2`. Set `RECORD_PUBLIC_IP` to account 3's EC2 public IP. Set `SNS_TOPIC_ARN` from account 4.
+`NOTIFICATION_DB_SECRET` is `notification_db_credentials`. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. `AWS_REGION` is `ap-southeast-2`. `SNS_TOPIC_ARN` is `arn:aws:sns:ap-southeast-2:008485360063:shield-claim-notifications`.
 
 ## Start
 
@@ -102,7 +102,9 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 ## Done when
 
 - `http://<PUBLIC_IP>:8761` lists `POLICY-SERVICE`, `CLAIMS-RECORD-SERVICE`, `CLAIMS-INTAKE-SERVICE`, `CLAIMS-STATUS-SERVICE`, and `DAMAGE-ASSESSMENT-SERVICE`, each with a public IP.
-- `curl http://<PUBLIC_IP>:8080/api/policies/SM-10001` returns the seeded holder after account 2 is up.
+- `curl http://3.104.193.200:8080/api/policies` lists the holders after account 2 is up.
+- `curl http://3.104.193.200:8080/api/policies/SM-10001` returns the seeded holder.
+- `curl http://3.104.193.200:8080/api/claims` lists every claim.
 - A photo upload to `http://<PUBLIC_IP>:8080/api/claims` returns `202`, and the later poll reaches `NOTIFIED`.
 
 ## Send to the group

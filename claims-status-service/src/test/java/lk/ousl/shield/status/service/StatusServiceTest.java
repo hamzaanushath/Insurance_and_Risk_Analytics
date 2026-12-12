@@ -3,6 +3,7 @@ package lk.ousl.shield.status.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.UUID;
 import lk.ousl.shield.status.client.ImageLink;
 import lk.ousl.shield.status.client.RecordClient;
@@ -32,5 +33,20 @@ class StatusServiceTest {
         assertThat(response.status()).isEqualTo("ESTIMATED");
         assertThat(response.costBand()).isEqualTo("LKR 75000-200000");
         assertThat(response.imageUrl()).contains("claims/a.jpg");
+    }
+
+    @Test
+    void listsEveryClaimWithAnImageLink() {
+        UUID claimId = UUID.randomUUID();
+        when(records.list()).thenReturn(List.of(new StoredClaim(
+                claimId, "SM-10001", "claims/a.jpg", "QUEUED", null, null)));
+        when(images.presign("claims/a.jpg")).thenReturn("https://photos.example/claims/a.jpg");
+
+        var response = new StatusService(records, images).list();
+
+        assertThat(response).hasSize(1);
+        assertThat(response.get(0).claimId()).isEqualTo(claimId);
+        assertThat(response.get(0).status()).isEqualTo("QUEUED");
+        assertThat(response.get(0).imageUrl()).contains("claims/a.jpg");
     }
 }

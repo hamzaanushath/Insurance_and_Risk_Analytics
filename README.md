@@ -34,10 +34,12 @@ docker compose up --build
 Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. Register another holder with `POST /api/policies`. A duplicate policy number returns `409`.
 
 ```bash
+curl http://localhost:8080/api/policies
 curl -H 'Content-Type: application/json' \
   -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://localhost:8080/api/policies
 curl -F policyNumber=SM-10003 -F photo=@photo.jpg http://localhost:8080/api/claims
+curl http://localhost:8080/api/claims
 curl http://localhost:8080/api/claims/<claimId>
 ```
 

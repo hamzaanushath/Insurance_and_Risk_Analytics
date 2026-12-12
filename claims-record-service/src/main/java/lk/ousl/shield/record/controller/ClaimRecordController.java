@@ -46,7 +46,10 @@ public class ClaimRecordController {
     }
 
     @GetMapping
-    public List<ClaimResponse> byStatus(@RequestParam ClaimStatus status) {
+    public List<ClaimResponse> list(@RequestParam(required = false) ClaimStatus status) {
+        if (status == null) {
+            return claims.all();
+        }
         return claims.byStatus(status);
     }
 }

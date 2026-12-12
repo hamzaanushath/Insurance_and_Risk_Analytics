@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import lk.ousl.shield.policy.dto.CreatePolicyRequest;
 import lk.ousl.shield.policy.exception.PolicyAlreadyExistsException;
@@ -36,6 +37,19 @@ class PolicyServiceTest {
 
         assertThat(response.status()).isEqualTo(PolicyStatus.ACTIVE);
         assertThat(response.coverLimit()).isEqualByComparingTo("5000000");
+    }
+
+    @Test
+    void listsEveryHolder() {
+        when(policies.findAll()).thenReturn(List.of(
+                new Policy("SM-10001", "A. Perera", "WP-CAB-1001",
+                        PolicyStatus.ACTIVE, new BigDecimal("5000000"), new BigDecimal("25000")),
+                new Policy("SM-10002", "N. Silva", "WP-CAB-1002",
+                        PolicyStatus.LAPSED, new BigDecimal("3000000"), new BigDecimal("25000"))));
+
+        var response = new PolicyService(policies).list();
+
+        assertThat(response).extracting(item -> item.policyNumber()).containsExactly("SM-10001", "SM-10002");
     }
 
     @Test

@@ -22,8 +22,10 @@ public class GatewayController {
     public List<String> routes() {
         return List.of(
                 "POST /api/claims -> " + routes.serviceFor("POST", "/api/claims"),
+                "GET /api/claims -> " + routes.serviceFor("GET", "/api/claims"),
                 "GET /api/claims/{claimId} -> " + routes.serviceFor("GET", "/api/claims/{claimId}"),
                 "POST /api/policies -> " + routes.serviceFor("POST", "/api/policies"),
+                "GET /api/policies -> " + routes.serviceFor("GET", "/api/policies"),
                 "GET /api/policies/{policyNumber} -> " + routes.serviceFor("GET", "/api/policies/{policyNumber}"));
     }
 

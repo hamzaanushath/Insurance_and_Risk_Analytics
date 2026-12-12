@@ -1,5 +1,6 @@
 package lk.ousl.shield.policy.service;
 
+import java.util.List;
 import lk.ousl.shield.policy.dto.CreatePolicyRequest;
 import lk.ousl.shield.policy.dto.PolicyResponse;
 import lk.ousl.shield.policy.exception.PolicyAlreadyExistsException;
@@ -31,6 +32,10 @@ public class PolicyService {
                 request.coverLimit(),
                 request.deductible()));
         return PolicyResponse.from(saved);
+    }
+
+    public List<PolicyResponse> list() {
+        return policies.findAll().stream().map(PolicyResponse::from).toList();
     }
 
     public PolicyResponse get(String policyNumber) {

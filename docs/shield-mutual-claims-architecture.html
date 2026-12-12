@@ -505,7 +505,7 @@
     <tr><td>Image scan</td><td>aquasecurity/trivy-action@v0.36.0. A CRITICAL finding fails the build before the image is pushed.</td></tr>
     <tr><td>Compute</td><td>One free-tier-eligible EC2 instance, t3.micro or t4g.micro, running all eight containers with Docker Compose</td></tr>
     <tr><td>Database</td><td>Amazon RDS for PostgreSQL, db.t3.micro or db.t4g.micro, Single-AZ, automated backups on</td></tr>
-    <tr><td>Secrets</td><td>SSM Parameter Store Standard, SecureString. Secrets Manager is a monthly charge, so it is not used on this account.</td></tr>
+    <tr><td>Secrets</td><td>AWS Secrets Manager. Database passwords and the shield-lab key are loaded when the aws profile starts.</td></tr>
     <tr><td>Observability</td><td>Spring Boot Actuator plus Amazon CloudWatch logs, metrics, and alarms</td></tr>
     <tr><td>Cost control</td><td>Two AWS Budgets, the free allowance, with email alerts</td></tr>
     <tr><td>AWS login</td><td>configure-aws-credentials@v6, amazon-ecr-login@v2</td></tr>
@@ -531,7 +531,7 @@
     <tr><td>Azure Service Bus queue</td><td>Amazon SQS</td><td>Buffer between upload and damage assessment, plus a dead-letter queue. One million requests a month stay free.</td></tr>
     <tr><td>Azure AI Computer Vision</td><td>Amazon Rekognition</td><td>DetectLabels on the stored photo. The worker cap keeps the call volume small.</td></tr>
     <tr><td>Cloud database</td><td>Amazon RDS for PostgreSQL</td><td>Single-AZ db.t3.micro or db.t4g.micro. Multi-AZ is the production upgrade. It is not free.</td></tr>
-    <tr><td>Azure Key Vault</td><td>SSM Parameter Store</td><td>SecureString parameters for the database password and similar secrets.</td></tr>
+    <tr><td>Azure Key Vault</td><td>AWS Secrets Manager</td><td>Database passwords and the shield-lab access key. The instance role reads the secret at startup.</td></tr>
     <tr><td>Azure Application Insights</td><td>Amazon CloudWatch</td><td>Logs, metrics, alarms, and Actuator health. This is the monitoring view for the viva.</td></tr>
     <tr><td>Notifier</td><td>Amazon SNS</td><td>Fan-out when an estimate is ready.</td></tr>
   </tbody>
@@ -663,8 +663,10 @@
   </thead>
   <tbody>
     <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id and status QUEUED</td></tr>
+    <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, with status, severity, cost band, and a presigned image URL</td></tr>
     <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>Current status, severity, cost band, and a presigned image URL</td></tr>
     <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409</td></tr>
+    <tr><td>GET /api/policies</td><td>api-gateway to policy-service</td><td>Every policy holder</td></tr>
     <tr><td>GET /api/policies/{policyNumber}</td><td>api-gateway to policy-service</td><td>Policy summary. Intake calls the same path before a claim is stored</td></tr>
   </tbody>
 </table>
@@ -773,9 +775,9 @@
 <p>A claim photograph is personal data. The marking guide asks for a key vault, encryption, role-based access, and the shared-responsibility model. On this account those are Parameter Store, SSE-S3, IAM policies, and a written split of duties.</p>
 <h2>Secrets and encryption</h2>
 <ul class="clean">
-  <li>The database password and any API settings live in SSM Parameter Store as SecureString parameters. That is the Key Vault equivalent that does not add a per-secret monthly fee. Secrets Manager is the closer product name and is left unused because each secret is billed.</li>
+  <li>On the five-account lab, each database password is a Secrets Manager secret in the account that owns that database: <code>policy_db_credentials</code>, <code>claims_db_credentials</code>, and <code>notification_db_credentials</code>. The JSON keys are <code>username</code> and <code>password</code>. Accounts 1, 4, and 5 also store the <code>shield-lab</code> key in <code>app_aws_credentials</code>, with JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role reads the secret. The container does not receive the password or the key as an environment variable.</li>
   <li>The S3 bucket blocks public access. Objects use SSE-S3, the AWS-managed encryption that does not require a customer KMS key. A customer-managed key has a monthly charge.</li>
-  <li>RDS storage encryption uses the AWS-managed RDS key. Containers contain no passwords. They read Parameter Store at startup.</li>
+  <li>RDS storage encryption uses the AWS-managed RDS key. With the <code>aws</code> profile, the service loads the secret at startup. The laptop and the single-host compose file still pass the database password as an environment variable.</li>
   <li>The status service issues a short-lived presigned URL when the app asks for an image.</li>
   <li>GitHub Actions keeps the AWS keys and the Sonar token in repository secrets. The region is a repository variable.</li>
   <li>Services log claim ids and status changes. They do not log image bytes or parameter values.</li>
@@ -848,7 +850,7 @@
   <tbody>
     <tr><td>A native mobile application</td><td>The upload and status APIs are the contract. They will be exercised over HTTP.</td></tr>
     <tr><td>Terraform or another infrastructure language</td><td>Resources are created once in the console, as in the course lab.</td></tr>
-    <tr><td>Fargate, a load balancer, NAT, Multi-AZ RDS, Secrets Manager</td><td>Each one bills on this account. Section 08 and section 13 name them as the production upgrade and state the free-tier substitute.</td></tr>
+    <tr><td>Fargate, a load balancer, NAT, Multi-AZ RDS</td><td>Each one bills on this account. Section 08 and section 13 name them as the production upgrade and state the free-tier substitute.</td></tr>
     <tr><td>A trained custom vision model</td><td>Rekognition labels plus a rules table are enough to produce a severity and a cost band.</td></tr>
     <tr><td>A real SMS or email provider beyond SNS</td><td>The notification row and the SNS publish demonstrate the hand-off. Claim status remains the app’s source of progress.</td></tr>
   </tbody>

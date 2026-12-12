@@ -21,10 +21,26 @@ public class GatewayRoutes {
     }
 
     @Bean
+    RouterFunction<ServerResponse> claimsRoute() {
+        return route("claims-list")
+                .GET("/api/claims", http())
+                .filter(lb("claims-status-service"))
+                .build();
+    }
+
+    @Bean
     RouterFunction<ServerResponse> statusRoute() {
         return route("claims-status")
                 .GET("/api/claims/{claimId}", http())
                 .filter(lb("claims-status-service"))
+                .build();
+    }
+
+    @Bean
+    RouterFunction<ServerResponse> policiesRoute() {
+        return route("policies")
+                .GET("/api/policies", http())
+                .filter(lb("policy-service"))
                 .build();
     }
 

@@ -1,6 +1,7 @@
 package lk.ousl.shield.policy.controller;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import lk.ousl.shield.policy.dto.CreatePolicyRequest;
 import lk.ousl.shield.policy.dto.PolicyResponse;
 import lk.ousl.shield.policy.service.PolicyService;
@@ -27,6 +28,11 @@ public class PolicyController {
     @ResponseStatus(HttpStatus.CREATED)
     public PolicyResponse create(@Valid @RequestBody CreatePolicyRequest request) {
         return policies.create(request);
+    }
+
+    @GetMapping
+    public List<PolicyResponse> list() {
+        return policies.list();
     }
 
     @GetMapping("/{policyNumber}")

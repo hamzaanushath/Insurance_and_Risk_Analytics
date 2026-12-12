@@ -53,10 +53,7 @@ cp deploy/env/account-2.env.example deploy/env/account-2.env
 
 - `PUBLIC_IP` is this instance's public IPv4 address.
 - `DISCOVERY_PUBLIC_IP` comes from account 1.
-- `POLICY_DB_URL` is `jdbc:postgresql://<rds-endpoint>:5432/policydb?sslmode=require`.
-- `POLICY_DB_SECRET` is `policy_db_credentials`.
-- `AWS_REGION` is `ap-southeast-2`. The secret client uses this region.
-- `ECR_REGISTRY` comes from account 4.
+The example file already contains this account's values. `PUBLIC_IP` is `52.63.44.214`. `DISCOVERY_PUBLIC_IP` is Thasneem's `3.104.193.200`. `POLICY_DB_URL` is `jdbc:postgresql://database-1.cpg6ccgk8w88.ap-southeast-2.rds.amazonaws.com:5432/policydb?sslmode=require`. `POLICY_DB_SECRET` is `policy_db_credentials`. `AWS_REGION` is `ap-southeast-2`. `ECR_REGISTRY` is `008485360063.dkr.ecr.ap-southeast-2.amazonaws.com`.
 
 ## Start
 
