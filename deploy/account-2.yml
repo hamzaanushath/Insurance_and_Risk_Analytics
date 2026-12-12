@@ -8,8 +8,8 @@ services:
       EUREKA_URL: http://${DISCOVERY_PUBLIC_IP}:8761/eureka
       EUREKA_INSTANCE_IP_ADDRESS: ${PUBLIC_IP}
       SPRING_DATASOURCE_URL: ${POLICY_DB_URL}
-      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+      POLICY_DB_SECRET: ${POLICY_DB_SECRET:-policy_db_credentials}
     ports:
       - "8082:8082"
     restart: unless-stopped

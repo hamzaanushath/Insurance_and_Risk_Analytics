@@ -2,7 +2,7 @@
 
 You run `policy-service` on port 8082 and you create the only database it uses, `policydb`. You do not create a bucket, a queue, or a topic.
 
-Do the [shared EC2 and Docker setup](README.md) after account 4 has pushed the images and given you the registry address and the access key. The access key is used only for `docker login`. It is not placed in the policy container.
+Do the [shared EC2 and Docker setup](README.md) after account 4 has pushed the images and given you the registry address and the access key. The access key is used only for `docker login`. It is not placed in the policy container. The database username and password are read from Secrets Manager when the `aws` profile starts.
 
 ## RDS
 
@@ -25,6 +25,16 @@ On `shield-policy-db`, inbound rule:
 
 The database does not accept connections from the other accounts.
 
+## Secret `policy_db_credentials`
+
+In Secrets Manager, in the same region as the EC2 instance, create a secret named `policy_db_credentials`. Choose "Other type of secret" and use these key names:
+
+```json
+{"username":"shield","password":"<the RDS master password>"}
+```
+
+Attach an IAM role to this EC2 instance that allows `secretsmanager:GetSecretValue` on that secret. On the instance, set the metadata hop limit to 2 so the container can use the role. Account 4's `shield-lab` key cannot read a secret in this account.
+
 ## Security group `shield-policy` on the EC2 instance
 
 | Type | Port | Source |
@@ -44,8 +54,9 @@ cp deploy/env/account-2.env.example deploy/env/account-2.env
 - `PUBLIC_IP` is this instance's public IPv4 address.
 - `DISCOVERY_PUBLIC_IP` comes from account 1.
 - `POLICY_DB_URL` is `jdbc:postgresql://<rds-endpoint>:5432/policydb?sslmode=require`.
-- `DB_USERNAME` is `shield`. `DB_PASSWORD` is the master password.
-- `ECR_REGISTRY` and `AWS_REGION` come from account 4.
+- `POLICY_DB_SECRET` is `policy_db_credentials`.
+- `AWS_REGION` is `ap-southeast-2`. The secret client uses this region.
+- `ECR_REGISTRY` comes from account 4.
 
 ## Start
 

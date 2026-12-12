@@ -1,3 +1,14 @@
+spring:
+  config:
+    import: "aws-secretsmanager:${POLICY_DB_SECRET:policy_db_credentials}"
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION}
+  datasource:
+    username: ${username}
+    password: ${password}
+
 eureka:
   instance:
     prefer-ip-address: true
