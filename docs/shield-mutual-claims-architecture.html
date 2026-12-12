@@ -478,7 +478,7 @@
   <tbody>
     <tr><td>Java microservice and cloud architecture</td><td>25%</td><td>Eight Spring Boot REST services behind the API gateway, run as containers on one free-tier EC2 host. Sections 04 and 06.</td></tr>
     <tr><td>DevSecOps CI/CD</td><td>25%</td><td>Maven, SonarQube, Trivy, then an automated deploy onto that host. Section 11.</td></tr>
-    <tr><td>Security, IAM, and secrets</td><td>20%</td><td>Parameter Store for secrets, IAM least privilege, encryption, and the shared-responsibility split. Section 10.</td></tr>
+    <tr><td>Security, IAM, and secrets</td><td>20%</td><td>Secrets Manager for database passwords and the shield-lab key, IAM least privilege, encryption, and the shared-responsibility split. Section 10.</td></tr>
     <tr><td>Data management and resilience</td><td>15%</td><td>S3 hot, cool, and archive classes, SQS decoupling, backups, and stated RTO and RPO for one data centre and for a whole region. Section 08.</td></tr>
     <tr><td>Cloud FinOps and observability</td><td>15%</td><td>A one-host ceiling, a budget alarm, and CloudWatch with Spring Boot Actuator. Section 13.</td></tr>
   </tbody>
@@ -772,7 +772,7 @@
 </table>
 
 <h1 id="s10"><span class="num">10</span>Security, IAM, and secrets</h1>
-<p>A claim photograph is personal data. The marking guide asks for a key vault, encryption, role-based access, and the shared-responsibility model. On this account those are Parameter Store, SSE-S3, IAM policies, and a written split of duties.</p>
+<p>A claim photograph is personal data. The marking guide asks for a key vault, encryption, role-based access, and the shared-responsibility model. On this account those are Secrets Manager, SSE-S3, IAM policies, and a written split of duties.</p>
 <h2>Secrets and encryption</h2>
 <ul class="clean">
   <li>On the five-account lab, each database password is a Secrets Manager secret in the account that owns that database: <code>policy_db_credentials</code>, <code>claims_db_credentials</code>, and <code>notification_db_credentials</code>. The JSON keys are <code>username</code> and <code>password</code>. Accounts 1, 4, and 5 also store the <code>shield-lab</code> key in <code>app_aws_credentials</code>, with JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role reads the secret. The container does not receive the password or the key as an environment variable.</li>
@@ -780,12 +780,12 @@
   <li>RDS storage encryption uses the AWS-managed RDS key. With the <code>aws</code> profile, the service loads the secret at startup. The laptop and the single-host compose file still pass the database password as an environment variable.</li>
   <li>The status service issues a short-lived presigned URL when the app asks for an image.</li>
   <li>GitHub Actions keeps the AWS keys and the Sonar token in repository secrets. The region is a repository variable.</li>
-  <li>Services log claim ids and status changes. They do not log image bytes or parameter values.</li>
+  <li>Services log claim ids and status changes. They do not log image bytes or secret values.</li>
 </ul>
 <h2>Role-based access</h2>
-<p>The EC2 instance has one IAM role. The policy allows only the actions this system uses: pull images from ECR, read parameters, read and write the claim bucket, send and receive the two queues and the dead-letter queue, publish to the notification topic, and call Rekognition DetectLabels. A paid account would split that into one task role per service. One host cannot mint eight instance roles, so the least-privilege list is the union of those actions, and nothing else. The security group allows the gateway port from the internet and keeps PostgreSQL, Eureka, and the other services reachable only on the instance.</p>
+<p>The EC2 instance has one IAM role. The policy allows only the actions this system uses: pull images from ECR, read its Secrets Manager secret, read and write the claim bucket, send and receive the two queues and the dead-letter queue, publish to the notification topic, and call Rekognition DetectLabels. A paid account would split that into one task role per service. One host cannot mint eight instance roles, so the least-privilege list is the union of those actions, and nothing else. The security group allows the gateway port from the internet and keeps PostgreSQL, Eureka, and the other services reachable only on the instance.</p>
 <h2>Shared responsibility</h2>
-<p>AWS operates the regions, the hardware, S3 durability, SQS durability, and the RDS platform. Shield Mutual operates the guest: the AMI patching, the security group, the IAM policy, the parameter values, the application code, and the decision to encrypt and to back up. A data-centre failure is AWS’s physical recovery of S3 and SQS. Restoring the Single-AZ database and the EC2 host is Shield Mutual’s recovery, using the targets in section 08.</p>
+<p>AWS operates the regions, the hardware, S3 durability, SQS durability, and the RDS platform. Shield Mutual operates the guest: the AMI patching, the security group, the IAM policy, the secret values, the application code, and the decision to encrypt and to back up. A data-centre failure is AWS’s physical recovery of S3 and SQS. Restoring the Single-AZ database and the EC2 host is Shield Mutual’s recovery, using the targets in section 08.</p>
 <p>The runtime image runs as a non-root user, matching the course Dockerfile.</p>
 
 <h1 id="s11"><span class="num">11</span>DevSecOps pipeline</h1>
@@ -821,9 +821,9 @@
   <li>The GitHub Actions workflow in section 11, with a matrix over the eight services.</li>
   <li>A short README that answers the course questions in AWS terms: how the queue protects the API, how a push moves through tests, Sonar, Docker, Trivy, and the EC2 deploy, and how the five marking criteria are met on a free-tier account.</li>
   <li>Seed policies so a sample upload can be traced from 202 to NOTIFIED.</li>
-  <li>The S3 lifecycle rule, the RDS backup window, the second-region recovery notes, the IAM policy, the Parameter Store entries, the CloudWatch alarms, and the two budgets.</li>
+  <li>The S3 lifecycle rule, the RDS backup window, the second-region recovery notes, the IAM policy, the Secrets Manager secrets, the CloudWatch alarms, and the two budgets.</li>
 </ul>
-<p>AWS resources that must exist before the first deploy — the bucket, the queues, the Single-AZ database, the ECR repositories, the EC2 host, the instance role, and the parameters — are created in the console and listed in the README. The pipeline assumes they exist, which matches the course lab.</p>
+<p>AWS resources that must exist before the first deploy — the bucket, the queues, the databases, the ECR repositories, the EC2 hosts, the instance roles, and the Secrets Manager secrets — are created in the console and listed in the README. The pipeline assumes they exist, which matches the course lab.</p>
 
 <h1 id="s13"><span class="num">13</span>FinOps and observability</h1>
 <p>The marking guide asks for cost control, auto-scaling, budget alerts, and an Application Insights equivalent. On a free-tier account the cost control is mostly a refusal to start services that bill every hour.</p>

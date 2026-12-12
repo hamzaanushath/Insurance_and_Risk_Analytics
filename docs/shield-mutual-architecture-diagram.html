@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Architecture diagram</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14pt;
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9pt; color: #1C2430; background: #F4F0E8;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  header {
+    background: #0E1C2F; color: #F4F0E8; padding: 12pt 14pt; margin: -14pt -14pt 12pt;
+    border-bottom: 3px solid #C4A36A;
+  }
+  header h1 { margin: 0 0 4pt; font-size: 16pt; font-weight: 600; }
+  header p { margin: 0; font-size: 9pt; color: #C4A36A; letter-spacing: 0.06em; }
+  .diagram { background: #fff; border: 1px solid #D8D0C4; padding: 8pt; margin-bottom: 10pt; }
+  svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12pt; font-size: 8pt; margin-top: 8pt; }
+  .legend span { display: inline-flex; align-items: center; gap: 5pt; }
+  .sw { width: 14pt; height: 8pt; border-radius: 2pt; }
+  .foot { font-size: 7.5pt; color: #6A6258; margin-top: 6pt; }
+  text { font-family: "Avenir Next", Helvetica, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <p>SHIELD MUTUAL INSURANCE · EEI6369 · SM-CLAIMS-ARCH-002</p>
+  <h1>Five-account architecture — AI auto claims engine</h1>
+</header>
+
+<div class="diagram">
+<svg viewBox="0 0 1100 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Shield Mutual five-account architecture">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#C4A36A"/>
+    </marker>
+    <marker id="arrBlue" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#2A5A8A"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="640" fill="#F7F4EF"/>
+
+  <!-- External -->
+  <rect x="40" y="28" width="110" height="40" rx="6" fill="#fff" stroke="#0E1C2F"/>
+  <text x="95" y="52" text-anchor="middle" fill="#0E1C2F" font-size="11" font-weight="600">Policyholder UI</text>
+  <line x1="150" y1="48" x2="198" y2="48" stroke="#C4A36A" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="168" y="42" font-size="8" fill="#6A6258">Internet</text>
+  <rect x="200" y="24" width="200" height="48" rx="6" fill="#0E1C2F" stroke="#C4A36A" stroke-width="2"/>
+  <text x="300" y="44" text-anchor="middle" fill="#F4F0E8" font-size="10" font-weight="600">Account 1 · Thasneem</text>
+  <text x="300" y="58" text-anchor="middle" fill="#C4A36A" font-size="9">api-gateway :8080 · 3.104.193.200 · 0.0.0.0/0</text>
+
+  <!-- Lane headers -->
+  <g font-size="9" font-weight="600" fill="#0E1C2F">
+    <text x="95" y="95" text-anchor="middle">Acc 1</text>
+    <text x="315" y="95" text-anchor="middle">Acc 2</text>
+    <text x="535" y="95" text-anchor="middle">Acc 3</text>
+    <text x="755" y="95" text-anchor="middle">Acc 4</text>
+    <text x="975" y="95" text-anchor="middle">Acc 5</text>
+  </g>
+  <g font-size="8" fill="#6A6258">
+    <text x="95" y="108" text-anchor="middle">Thasneem</text>
+    <text x="315" y="108" text-anchor="middle">Ashan</text>
+    <text x="535" y="108" text-anchor="middle">Fazna</text>
+    <text x="755" y="108" text-anchor="middle">Anushath</text>
+    <text x="975" y="108" text-anchor="middle">Zazna</text>
+    <text x="95" y="120" text-anchor="middle">3.104.193.200</text>
+    <text x="315" y="120" text-anchor="middle">52.63.44.214</text>
+    <text x="535" y="120" text-anchor="middle">54.253.6.39</text>
+    <text x="755" y="120" text-anchor="middle">16.176.44.41</text>
+    <text x="975" y="120" text-anchor="middle">32.236.159.134</text>
+  </g>
+
+  <!-- Lanes -->
+  <g>
+    <rect x="20" y="128" width="150" height="220" rx="6" fill="#fff" stroke="#D8D0C4"/>
+    <rect x="24" y="138" width="142" height="34" rx="4" fill="#E8EEF4" stroke="#2A5A8A"/>
+    <text x="95" y="158" text-anchor="middle" font-size="8" font-weight="600">discovery-server :8761</text>
+    <rect x="24" y="178" width="142" height="34" rx="4" fill="#0E1C2F" stroke="#C4A36A"/>
+    <text x="95" y="198" text-anchor="middle" font-size="8" fill="#F4F0E8" font-weight="600">api-gateway :8080</text>
+    <rect x="24" y="218" width="142" height="34" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="95" y="235" text-anchor="middle" font-size="8">notification :8086</text>
+    <text x="95" y="248" text-anchor="middle" font-size="7" fill="#8C7044">no inbound</text>
+    <rect x="24" y="262" width="142" height="28" rx="4" fill="#F4F0E8" stroke="#0E1C2F"/>
+    <text x="95" y="280" text-anchor="middle" font-size="7.5">RDS notificationdb</text>
+    <text x="95" y="318" text-anchor="middle" font-size="7" fill="#6A6258">Secrets: notification_db_credentials,</text>
+    <text x="95" y="330" text-anchor="middle" font-size="7" fill="#6A6258">app_aws_credentials</text>
+  </g>
+  <g>
+    <rect x="240" y="128" width="150" height="220" rx="6" fill="#fff" stroke="#D8D0C4"/>
+    <rect x="244" y="150" width="142" height="40" rx="4" fill="#fff" stroke="#2A5A8A"/>
+    <text x="315" y="168" text-anchor="middle" font-size="8" font-weight="600">policy-service :8082</text>
+    <text x="315" y="182" text-anchor="middle" font-size="7" fill="#6A6258">GET/POST /api/policies</text>
+    <rect x="244" y="262" width="142" height="28" rx="4" fill="#F4F0E8" stroke="#0E1C2F"/>
+    <text x="315" y="280" text-anchor="middle" font-size="7.5">RDS policydb</text>
+    <text x="315" y="318" text-anchor="middle" font-size="7" fill="#6A6258">Secret: policy_db_credentials</text>
+  </g>
+  <g>
+    <rect x="460" y="128" width="150" height="220" rx="6" fill="#fff" stroke="#D8D0C4"/>
+    <rect x="464" y="150" width="142" height="40" rx="4" fill="#fff" stroke="#2A5A8A"/>
+    <text x="535" y="168" text-anchor="middle" font-size="8" font-weight="600">claims-record :8083</text>
+    <text x="535" y="182" text-anchor="middle" font-size="7" fill="#6A6258">GET/PUT /api/records</text>
+    <rect x="464" y="262" width="142" height="28" rx="4" fill="#F4F0E8" stroke="#0E1C2F"/>
+    <text x="535" y="280" text-anchor="middle" font-size="7.5">RDS claimsdb</text>
+    <text x="535" y="318" text-anchor="middle" font-size="7" fill="#6A6258">Secret: claims_db_credentials</text>
+  </g>
+  <g>
+    <rect x="680" y="128" width="150" height="220" rx="6" fill="#fff" stroke="#D8D0C4"/>
+    <rect x="684" y="138" width="142" height="36" rx="4" fill="#fff" stroke="#C4A36A"/>
+    <text x="755" y="158" text-anchor="middle" font-size="8" font-weight="600">claims-intake :8081</text>
+    <text x="692" y="188" font-size="7" fill="#6A6258">ECR · ap-southeast-2</text>
+    <text x="692" y="199" font-size="7" fill="#6A6258">S3 shield-claim-images</text>
+    <text x="692" y="210" font-size="7" fill="#6A6258">SQS intake / dlq / estimated</text>
+    <text x="692" y="221" font-size="7" fill="#6A6258">SNS shield-claim-notifications</text>
+    <text x="692" y="232" font-size="7" fill="#6A6258">Acct 008485360063</text>
+    <text x="755" y="318" text-anchor="middle" font-size="7" fill="#6A6258">Secret: app_aws_credentials</text>
+  </g>
+  <g>
+    <rect x="900" y="128" width="180" height="220" rx="6" fill="#fff" stroke="#D8D0C4"/>
+    <rect x="904" y="142" width="172" height="34" rx="4" fill="#fff" stroke="#2A5A8A"/>
+    <text x="990" y="162" text-anchor="middle" font-size="8" font-weight="600">claims-status :8084</text>
+    <rect x="904" y="182" width="172" height="34" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="990" y="199" text-anchor="middle" font-size="8">damage-assessment :8085</text>
+    <text x="990" y="212" text-anchor="middle" font-size="7" fill="#8C7044">no inbound · polls SQS</text>
+    <text x="990" y="248" text-anchor="middle" font-size="7" fill="#6A6258">Rekognition · presigned URLs</text>
+    <text x="990" y="318" text-anchor="middle" font-size="7" fill="#6A6258">Secret: app_aws_credentials</text>
+  </g>
+
+  <!-- Eureka dashed -->
+  <path d="M 315 138 Q 200 108 95 138" fill="none" stroke="#8C7044" stroke-width="1" stroke-dasharray="4 3"/>
+  <path d="M 535 138 Q 300 100 95 138" fill="none" stroke="#8C7044" stroke-width="1" stroke-dasharray="4 3"/>
+  <path d="M 755 138 Q 400 92 95 138" fill="none" stroke="#8C7044" stroke-width="1" stroke-dasharray="4 3"/>
+  <path d="M 990 138 Q 500 88 95 138" fill="none" stroke="#8C7044" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="550" y="86" text-anchor="middle" font-size="8" fill="#8C7044">Eureka register → discovery :8761 (accounts 2–5 /32 inbound)</text>
+
+  <!-- Async flow band -->
+  <rect x="20" y="368" width="1060" height="200" rx="6" fill="#fff" stroke="#0E1C2F"/>
+  <text x="40" y="388" font-size="10" font-weight="600" fill="#0E1C2F">Asynchronous claim flow</text>
+  <g font-size="8">
+    <rect x="40" y="400" width="88" height="32" rx="4" fill="#F4F0E8" stroke="#C4A36A"/>
+    <text x="84" y="420" text-anchor="middle">POST /api/claims</text>
+    <line x1="128" y1="416" x2="148" y2="416" stroke="#C4A36A" marker-end="url(#arr)"/>
+    <rect x="150" y="400" width="72" height="32" rx="4" fill="#fff" stroke="#2A5A8A"/>
+    <text x="186" y="420" text-anchor="middle">intake</text>
+    <line x1="222" y1="408" x2="242" y2="392" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <line x1="222" y1="416" x2="242" y2="416" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <line x1="222" y1="424" x2="242" y2="440" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <rect x="244" y="378" width="56" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="272" y="396" text-anchor="middle">S3</text>
+    <rect x="244" y="412" width="56" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="272" y="430" text-anchor="middle">record</text>
+    <rect x="244" y="446" width="56" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="272" y="464" text-anchor="middle">SQS in</text>
+    <line x1="300" y1="460" x2="330" y2="460" stroke="#C4A36A" marker-end="url(#arr)"/>
+    <rect x="332" y="444" width="72" height="32" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="368" y="458" text-anchor="middle">assessment</text>
+    <text x="368" y="468" text-anchor="middle" font-size="7" fill="#8C7044">:8085</text>
+    <line x1="404" y1="452" x2="424" y2="432" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <line x1="404" y1="468" x2="424" y2="488" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <rect x="426" y="418" width="56" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="454" y="436" text-anchor="middle">record</text>
+    <rect x="426" y="478" width="72" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="462" y="496" text-anchor="middle">SQS est</text>
+    <line x1="498" y1="492" x2="518" y2="492" stroke="#C4A36A" marker-end="url(#arr)"/>
+    <rect x="520" y="476" width="76" height="32" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="558" y="492" text-anchor="middle">notification</text>
+    <text x="558" y="502" text-anchor="middle" font-size="7" fill="#8C7044">:8086</text>
+    <line x1="596" y1="484" x2="616" y2="468" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <line x1="596" y1="500" x2="616" y2="516" stroke="#2A5A8A" marker-end="url(#arrBlue)"/>
+    <rect x="618" y="452" width="56" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="646" y="470" text-anchor="middle">SNS</text>
+    <rect x="618" y="508" width="56" height="28" rx="4" fill="#fff" stroke="#D8D0C4"/>
+    <text x="646" y="526" text-anchor="middle">record</text>
+    <line x1="674" y1="492" x2="704" y2="492" stroke="#C4A36A" marker-end="url(#arr)"/>
+    <rect x="706" y="476" width="100" height="32" rx="4" fill="#0E1C2F" stroke="#C4A36A"/>
+    <text x="756" y="496" text-anchor="middle" fill="#F4F0E8">GET /api/claims (poll)</text>
+    <text x="756" y="540" text-anchor="middle" font-size="7" fill="#6A6258">202 QUEUED → … → NOTIFIED · status on account 5 via gateway account 1</text>
+  </g>
+
+  <!-- CI/CD -->
+  <rect x="820" y="400" width="250" height="80" rx="6" fill="#F4F0E8" stroke="#C4A36A"/>
+  <text x="835" y="418" font-size="9" font-weight="600" fill="#0E1C2F">GitHub Actions → ECR</text>
+  <text x="835" y="434" font-size="7.5" fill="#6A6258">IAM user shield-lab (no secret shown)</text>
+  <text x="835" y="448" font-size="7.5" fill="#6A6258">mvn test · Sonar gate · Trivy · push 8 images</text>
+  <text x="835" y="462" font-size="7.5" fill="#6A6258">008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</text>
+  <line x1="820" y1="470" x2="780" y2="416" stroke="#8C7044" stroke-dasharray="3 2"/>
+  <text x="835" y="476" font-size="7" fill="#8C7044">feeds all five hosts (docker pull)</text>
+</svg>
+</div>
+
+<div class="legend">
+  <span><i class="sw" style="background:#0E1C2F;border:1px solid #C4A36A"></i> Public gateway</span>
+  <span><i class="sw" style="background:#fff;border:1px solid #2A5A8A"></i> Service container</span>
+  <span><i class="sw" style="background:#F4F0E8;border:1px solid #0E1C2F"></i> RDS</span>
+  <span><i class="sw" style="background:transparent;border:1px dashed #8C7044"></i> Eureka path</span>
+  <span><i class="sw" style="background:#C4A36A"></i> Sync / async flow</span>
+</div>
+<p class="foot">12 December 2026 · Region ap-southeast-2 · Secrets Manager holds database passwords and app_aws_credentials; instance roles read secrets at startup.</p>
+</body>
+</html>

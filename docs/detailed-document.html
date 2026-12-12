@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Detailed document</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 16mm 14mm;
+    @top-left {
+      content: "Shield Mutual Insurance  ·  EEI6369  ·  Detailed document";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @top-right {
+      content: "SM-CLAIMS-ALL-008";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.04em;
+      color: #6A6258;
+    }
+    @bottom-left {
+      content: "12 December 2026";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+  }
+  @page :first {
+    margin: 0;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; color: #1C2430;
+    font-family: "Iowan Old Style", Palatino, Georgia, serif;
+    font-size: 10.5pt; line-height: 1.38;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  h1, h2, h3, table, pre, .kicker, .cover, .toc {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  h1 { font-size: 16pt; font-weight: 600; color: #0E1C2F; margin: 14pt 0 6pt; line-height: 1.15; break-after: avoid; }
+  h2 { font-size: 12pt; font-weight: 600; color: #16324A; margin: 11pt 0 4pt; break-after: avoid; }
+  h3 { font-size: 10.5pt; font-weight: 650; color: #0E1C2F; margin: 8pt 0 2pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8pt; }
+  pre {
+    background: #F7F4EF; border-left: 3px solid #C4A36A;
+    padding: 6pt 8pt; margin: 4pt 0 8pt; white-space: pre-wrap; break-inside: avoid;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 8.2pt; line-height: 1.28; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { text-align: left; background: #0E1C2F; color: #F4F0E8; font-weight: 600; padding: 4pt 5pt; }
+  td { padding: 3.5pt 5pt; vertical-align: top; border-bottom: 0.6pt solid #E6E0D6; }
+  tbody tr:nth-child(even) td { background: #F7F4EF; }
+  .kicker { font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; color: #8C7044; font-weight: 600; margin: 12pt 0 0; }
+  ul, ol { margin: 2pt 0 8pt 16pt; padding: 0; }
+  li { margin: 0 0 3pt; }
+  .cover {
+    height: 297mm; background: #0E1C2F; color: #F4F0E8;
+    padding: 28mm 18mm 16mm; page-break-after: always;
+  }
+  .cover .eyebrow { letter-spacing: 0.18em; text-transform: uppercase; color: #C4A36A; font-size: 9pt; margin: 0 0 18mm; }
+  .cover h1 { color: #F4F0E8; font-size: 28pt; font-weight: 600; margin: 8mm 0 4mm; max-width: 150mm; }
+  .cover .org { font-size: 12pt; letter-spacing: 0.08em; text-transform: uppercase; color: #C4A36A; margin: 0; }
+  .cover .rule { width: 42mm; height: 2px; background: #C4A36A; margin: 6mm 0; }
+  .cover .subtitle { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 13pt; line-height: 1.35; max-width: 150mm; color: #E7E1D6; }
+  .cover-foot { margin-top: 22mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 10mm; }
+  .cover-foot .label { display: block; font-size: 7.5pt; letter-spacing: 0.12em; text-transform: uppercase; color: #C4A36A; }
+  .cover-foot .value { display: block; font-size: 10.5pt; margin-top: 1mm; }
+  .callout { background: #F4F0E8; border-left: 3px solid #C4A36A; padding: 6pt 8pt; margin: 6pt 0 8pt; break-inside: avoid; }
+  .callout .label { font-family: "Avenir Next", Helvetica, sans-serif; font-size: 8pt; letter-spacing: 0.12em; text-transform: uppercase; color: #8C7044; font-weight: 650; margin: 0 0 2pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="eyebrow">EEI6369 · Cloud Computing</p>
+  <p class="org">Shield Mutual Insurance</p>
+  <div class="rule"></div>
+  <h1>Detailed document</h1>
+  <p class="subtitle">Architecture, endpoints, the five-account lab, inbound rules, secrets, and the pipeline, drawn from every file in the docs folder.</p>
+  <div class="cover-foot">
+    <div><span class="label">Document</span><span class="value">SM-CLAIMS-ALL-008</span></div>
+    <div><span class="label">Date</span><span class="value">12 December 2026</span></div>
+    <div><span class="label">Region</span><span class="value">ap-southeast-2</span></div>
+    <div><span class="label">Runtime</span><span class="value">Java 21 · Spring Boot 4.1.2</span></div>
+    <div><span class="label">Lab gateway</span><span class="value">http://3.104.193.200:8080</span></div>
+    <div><span class="label">Account 4</span><span class="value">008485360063</span></div>
+  </div>
+</section>
+
+<p class="kicker">How to read this</p>
+<h1>One document from the docs folder</h1>
+<p>This file gathers the architecture proposal, the endpoint guide, the five-account setup, the five account notes, the inbound-port guide, the security-group matrix, and the presentation. Where an older note still says <code>ap-south-1</code> or a placeholder registry, this document uses the lab that is actually running: region <code>ap-southeast-2</code>, registry <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>.</p>
+<p>Two ways to run the same eight services exist. The laptop uses <code>docker-compose.yml</code>, one Postgres container, and LocalStack. The university lab splits the containers across five AWS accounts. <code>docker-compose.aws.yml</code> is the unused single-host layout. The pipeline’s Systems Manager step, when <code>EC2_INSTANCE_ID</code> is set, restarts only that single-host file on account 4. The five accounts start their own containers with <code>deploy/account-N.yml</code>.</p>
+<div class="callout">
+  <p class="label">Sources</p>
+  <p>Shield-Mutual-Auto-Claims-Architecture, Shield-Mutual-Endpoint-Guide, Shield-Mutual-Five-Account-Setup, Shield-Mutual-Inbound-Rules, Shield Mutual AWS Security Group Hardening &amp; Inbound Firewall Matrix, Shield-Mutual-Auto-Claims-Presentation, and docs/accounts (README plus accounts 1 to 5).</p>
+</div>
+
+<p class="kicker">01</p>
+<h1>Purpose and marking</h1>
+<p>A policyholder photographs accident damage. The system stores the photo, asks Rekognition for labels, maps those labels to a severity and a cost band, and keeps a durable claim record. The API must keep accepting uploads during a storm, and a claim that has already been accepted must still be on record if a data centre fails.</p>
+<p>The course names Azure. This build uses the AWS service that teaches the same idea.</p>
+<table>
+  <thead><tr><th>Criterion</th><th>Weight</th><th>What is implemented</th></tr></thead>
+  <tbody>
+    <tr><td>Java microservices and cloud architecture</td><td>25%</td><td>Eight Spring Boot services. The lab runs them on five t3.micro hosts. The proposal also describes placing all eight on one host.</td></tr>
+    <tr><td>DevSecOps CI/CD</td><td>25%</td><td>Maven tests, JaCoCo, SonarQube quality gate, Docker build, Trivy. A CRITICAL finding stops the push.</td></tr>
+    <tr><td>Security, IAM, and secrets</td><td>20%</td><td>Secrets Manager, least-privilege security groups, SSE-S3, and a written split of duties.</td></tr>
+    <tr><td>Data and resilience</td><td>15%</td><td>S3 lifecycle, SQS, Single-AZ RDS with backups, stated RPO and RTO.</td></tr>
+    <tr><td>FinOps and observability</td><td>15%</td><td>One host per account, two budgets, CloudWatch and Actuator.</td></tr>
+  </tbody>
+</table>
+
+<h2>Technology</h2>
+<table>
+  <thead><tr><th>Piece</th><th>Choice</th></tr></thead>
+  <tbody>
+    <tr><td>Language and framework</td><td>Java 21, Spring Boot 4.1.2, Spring Cloud 2025.1.4, Maven group <code>lk.ousl.shield</code></td></tr>
+    <tr><td>Gateway and discovery</td><td><code>spring-cloud-starter-gateway-server-webmvc</code> and Netflix Eureka</td></tr>
+    <tr><td>Database</td><td>PostgreSQL over JDBC. Laptop: one container on host port 5433, user <code>shield</code>. Lab: Amazon RDS, <code>sslmode=require</code></td></tr>
+    <tr><td>AWS SDK</td><td>Java SDK v2, BOM 2.31.50. Spring Cloud AWS 4.2.2 for Secrets Manager</td></tr>
+    <tr><td>Images</td><td>Build <code>maven:3.9-eclipse-temurin-21</code>. Run <code>eclipse-temurin:21-jre-alpine</code> as a non-root user</td></tr>
+    <tr><td>Scans</td><td>sonar-maven-plugin 5.9.0.7382, organisation <code>hamzaanushath</code>, one project key per service. Trivy action 0.36.0</td></tr>
+    <tr><td>Secrets</td><td>On the <code>aws</code> profile only. Local compose and tests still use <code>shield</code> / <code>shield</code> and do not call AWS</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Case-study piece</th><th>AWS service</th></tr></thead>
+  <tbody>
+    <tr><td>Spring Boot services</td><td>Eight containers. Public entry is the API gateway</td></tr>
+    <tr><td>Photo storage</td><td>S3 Standard, then Standard-IA after 30 days, Glacier Flexible Retrieval after 90 days</td></tr>
+    <tr><td>Queue</td><td>SQS, plus a dead-letter queue after 3 receives</td></tr>
+    <tr><td>Vision</td><td>Rekognition DetectLabels. A rules table in the service produces the cost band</td></tr>
+    <tr><td>Database</td><td>RDS PostgreSQL, db.t3.micro, Single-AZ. Multi-AZ is the paid upgrade</td></tr>
+    <tr><td>Key vault</td><td>Secrets Manager</td></tr>
+    <tr><td>Monitoring</td><td>CloudWatch and Actuator</td></tr>
+    <tr><td>Notifier</td><td>SNS topic <code>shield-claim-notifications</code></td></tr>
+  </tbody>
+</table>
+
+<p class="kicker">02</p>
+<h1>Eight services</h1>
+<p>The brief asks for at least five services. This system has six claim services plus discovery and the gateway. Only claims-record-service writes claim rows. Status moves <strong>QUEUED → ASSESSING → ESTIMATED → NOTIFIED</strong>, or <strong>FAILED</strong> when the message reaches the dead-letter queue.</p>
+<table>
+  <thead><tr><th>Service</th><th>Port</th><th>Account</th><th>Owns</th></tr></thead>
+  <tbody>
+    <tr><td>discovery-server</td><td>8761</td><td>1 Thasneem</td><td>In-memory Eureka registry</td></tr>
+    <tr><td>api-gateway</td><td>8080</td><td>1 Thasneem</td><td>The only public HTTP entry</td></tr>
+    <tr><td>notification-service</td><td>8086</td><td>1 Thasneem</td><td><code>notificationdb</code>. No inbound port</td></tr>
+    <tr><td>policy-service</td><td>8082</td><td>2 Ashan</td><td><code>policydb</code></td></tr>
+    <tr><td>claims-record-service</td><td>8083</td><td>3 Fazna</td><td><code>claimsdb</code>. Sole writer of claim rows</td></tr>
+    <tr><td>claims-intake-service</td><td>8081</td><td>4 Anushath</td><td>No database. Writes S3 and the intake queue</td></tr>
+    <tr><td>claims-status-service</td><td>8084</td><td>5 Zazna</td><td>No database. Presigns the photo</td></tr>
+    <tr><td>damage-assessment-service</td><td>8085</td><td>5 Zazna</td><td>No database. No inbound port</td></tr>
+  </tbody>
+</table>
+<p>Packages sit under <code>lk.ousl.shield</code> with the segments discovery, gateway, policy, intake, assessment, record, notification, and status. Each service has <code>controller</code>, <code>service</code>, <code>model</code>, <code>dto</code>, <code>repository</code>, <code>exception</code>, <code>client</code>, and <code>config</code>. Only policy, record, and notification open a SQL connection.</p>
+
+<h2>Path of one photograph</h2>
+<ol>
+  <li>The app posts the policy number and the photo to the gateway. The gateway forwards the multipart body to intake. The photo limit is 7 MB.</li>
+  <li>Intake asks policy-service. A lapsed policy returns 409 before any object or row is written.</li>
+  <li>Intake stores the image at <code>claims/{year}/{month}/{claimId}.jpg</code> in <code>shield-claim-images</code>.</li>
+  <li>Intake asks the record service to commit a row with status QUEUED. That commit finishes before the HTTP response.</li>
+  <li>Intake sends one message to <code>shield-claims-intake</code> and returns 202. The message holds the claim id and the S3 key, not the image bytes.</li>
+  <li>Assessment, capped at two messages, sets ASSESSING, calls Rekognition, then sets ESTIMATED with severity and cost band, and publishes <code>shield-claims-estimated</code>.</li>
+  <li>Notification publishes one SNS message, stores one notification row, and sets NOTIFIED. A second message for the same claim is ignored.</li>
+  <li>The app polls status until the claim is NOTIFIED, then shows severity, cost band, and a 15-minute image URL.</li>
+</ol>
+<pre>{
+  "claimId": "3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904",
+  "policyNumber": "SM-10001",
+  "s3Bucket": "shield-claim-images",
+  "s3Key": "claims/2026/12/3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904.jpg",
+  "submittedAt": "2026-12-08T13:30:00Z"
+}</pre>
+<p>SQS delivers at least once. <code>claimId</code> is the idempotency key. Visibility timeout is 30 seconds. After three failed receives the message moves to <code>shield-claims-intake-dlq</code> and the claim is marked FAILED. The row and the photograph remain. Retention on the intake queue is four days. A sweeper in intake republishes QUEUED rows every 60 seconds. Assessment and notification poll every 2 seconds. A UI poll does not start that work.</p>
+<p>On the laptop, Rekognition is stubbed: every photo is Bumper and Dent, severity MODERATE, cost band LKR 75000-200000. On account 5, <code>APP_REKOGNITION_MODE=aws</code>. Glass or windshield is HIGH, LKR 200000-500000. A scratch without bumper or dent is LOW, LKR 25000-75000. Anything else is MODERATE, LKR 75000-200000. <code>GET /api/assessment/preview?labels=glass</code> on port 8085 runs those rules without a photo.</p>
+
+<h2>Stored data</h2>
+<p>Policy rows, in <code>policydb</code>: policy number, holder name, vehicle registration, status ACTIVE or LAPSED, cover limit, deductible. When the table is empty the seeder inserts <code>SM-10001</code> A. Perera, ACTIVE, <code>WP-CAB-1001</code>, cover 5000000, deductible 25000, and <code>SM-10002</code> N. Silva, LAPSED, <code>WP-CAB-1002</code>, cover 3000000, deductible 25000. Claims have no seed. A claim exists only after <code>POST /api/claims</code>.</p>
+<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, createdAt, updatedAt. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The app learns the outcome by polling claim status, not by waiting on SNS.</p>
+<table>
+  <thead><tr><th>Queue</th><th>Producer</th><th>Consumer</th></tr></thead>
+  <tbody>
+    <tr><td>shield-claims-intake</td><td>claims-intake-service</td><td>damage-assessment-service</td></tr>
+    <tr><td>shield-claims-intake-dlq</td><td>SQS redrive after 3 receives</td><td>Operator. The claim is marked FAILED</td></tr>
+    <tr><td>shield-claims-estimated</td><td>damage-assessment-service</td><td>notification-service</td></tr>
+  </tbody>
+</table>
+
+<h2>Recovery and cost</h2>
+<table>
+  <thead><tr><th>Failure</th><th>RPO</th><th>RTO</th><th>What this account does</th></tr></thead>
+  <tbody>
+    <tr><td>One data centre in the region</td><td>About 5 minutes for the database. Zero for photos and queue messages</td><td>60 minutes</td><td>S3 and SQS already copy across zones. RDS is restored with point-in-time recovery. The EC2 host is launched again. Workers resume from SQS</td></tr>
+    <tr><td>The whole region</td><td>24 hours</td><td>4 hours</td><td>Copy the latest RDS snapshot and replicate the bucket to a second region, then delete the copy after the demonstration</td></tr>
+  </tbody>
+</table>
+<p>Photos use S3 Standard for 30 days, Standard-IA until 90 days, then Glacier Flexible Retrieval. The bucket blocks public access. Objects use SSE-S3. A customer KMS key is left off because it has a monthly charge.</p>
+<p>Each lab account runs one t3.micro. A second instance, Fargate, a load balancer, a NAT gateway, and Multi-AZ RDS are the paid upgrades and are not created. Worker concurrency stays at two. Two budgets use the free allowance: a monthly cost budget of 5 US dollars with email at 50 percent and at 100 percent, and an alert on the services this design has chosen to avoid. CloudWatch alarms cover instance CPU, RDS CPU, and the visible message count on <code>shield-claims-intake</code>.</p>
+<p>Outside the build: a native mobile app, Terraform, a custom vision model, and a real SMS provider beyond SNS. The HTTP API is the contract.</p>
+
+<p class="kicker">03</p>
+<h1>Endpoints</h1>
+<p>The UI talks only to the gateway. Local base URL <code>http://localhost:8080</code>. Lab base URL, account 1, Thasneem: <code>http://3.104.193.200:8080</code>. Record, assessment, and notification are not on the gateway.</p>
+<table>
+  <thead><tr><th>Call</th><th>Forwards to</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /api/policies</code></td><td>policy-service</td><td>Every policy holder</td></tr>
+    <tr><td><code>POST /api/policies</code></td><td>policy-service</td><td>201 and the stored row. 409 if the number exists. 400 if a field is missing, the number is longer than 32 characters, or status is not ACTIVE or LAPSED</td></tr>
+    <tr><td><code>GET /api/policies/{policyNumber}</code></td><td>policy-service</td><td>One holder. 404 if unknown. Intake accepts a claim only when status is ACTIVE</td></tr>
+    <tr><td><code>POST /api/claims</code></td><td>claims-intake-service</td><td>Multipart fields <code>policyNumber</code> and <code>photo</code>. 202 with claimId and QUEUED. 409 if lapsed. 400 if the photo is empty</td></tr>
+    <tr><td><code>GET /api/claims</code></td><td>claims-status-service</td><td>Every claim, including a 15-minute <code>imageUrl</code>. Status reads record <code>GET /api/records</code> with no status filter</td></tr>
+    <tr><td><code>GET /api/claims/{claimId}</code></td><td>claims-status-service</td><td>One claim. Poll until NOTIFIED</td></tr>
+  </tbody>
+</table>
+<pre>curl http://3.104.193.200:8080/api/policies
+curl -H 'Content-Type: application/json' \
+  -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
+  http://3.104.193.200:8080/api/policies
+curl -F policyNumber=SM-10001 -F photo=@crash.jpg http://3.104.193.200:8080/api/claims
+curl http://3.104.193.200:8080/api/claims
+curl http://3.104.193.200:8080/api/claims/&lt;claimId&gt;</pre>
+<p>A developer can also call <code>GET /api/gateway/routes</code> (the six UI routes) and <code>GET /api/gateway/services/{serviceId}</code> on port 8080, and open Eureka at port 8761. <code>GET /api/registry</code> on 8761 is a short description of discovery. <code>GET /actuator/health</code> is on every process.</p>
+<table>
+  <thead><tr><th>Internal call</th><th>Port</th><th>Who uses it</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /api/records</code></td><td>8083</td><td>Status, to list every claim. Omit <code>status</code></td></tr>
+    <tr><td><code>GET /api/records?status=QUEUED</code></td><td>8083</td><td>Intake sweeper</td></tr>
+    <tr><td><code>POST /api/records</code></td><td>8083</td><td>Intake, after the photo is stored. Same claimId returns the existing row</td></tr>
+    <tr><td><code>PUT /api/records/{claimId}</code></td><td>8083</td><td>Assessment sets ASSESSING then ESTIMATED. Notification sets NOTIFIED. Omitted estimate fields are kept</td></tr>
+    <tr><td><code>GET /api/records/{claimId}</code></td><td>8083</td><td>Assessment, to skip a claim already ESTIMATED or NOTIFIED. Status, for one poll</td></tr>
+    <tr><td><code>GET /api/notifications/{claimId}</code></td><td>8086</td><td>Read the stored SNS notice. 404 if that claim has not been notified</td></tr>
+    <tr><td><code>GET /api/policies</code> and <code>GET /api/policies/{policyNumber}</code></td><td>8082</td><td>Direct policy read. Intake calls <code>http://policy-service:8082</code> inside Compose, and Ashan’s public address in the lab</td></tr>
+  </tbody>
+</table>
+<p>Order a UI can rely on: list or register holders, upload and keep the claim id from the 202, list claims, then poll one claim until NOTIFIED. Each service registers with Eureka using <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance. With the <code>aws</code> profile, Eureka publishes <code>EUREKA_INSTANCE_IP_ADDRESS</code>, which must be the instance public IP. A <code>172.x</code> address means the other accounts cannot call that service.</p>
+
+<p class="kicker">04</p>
+<h1>The five accounts</h1>
+<p>One person owns one AWS account and one EC2 instance. Every account uses <code>ap-southeast-2</code>. Images live once, in account 4. The other accounts pull them with the <code>shield-lab</code> key. Account 4 also owns the bucket, the queues, and the topic. Accounts 1 and 5 store that key in Secrets Manager and call S3, SQS, SNS, and Rekognition with it. Accounts 2 and 3 use the key only for <code>docker login</code>.</p>
+<table>
+  <thead><tr><th>Account</th><th>Name</th><th>Public IP</th><th>Creates</th></tr></thead>
+  <tbody>
+    <tr><td>1 Front door and notices</td><td>Thasneem</td><td>3.104.193.200</td><td>RDS <code>notificationdb</code>. Uses account 4’s topic</td></tr>
+    <tr><td>2 Policy</td><td>Ashan</td><td>52.63.44.214</td><td>RDS <code>policydb</code></td></tr>
+    <tr><td>3 Record</td><td>Fazna</td><td>54.253.6.39</td><td>RDS <code>claimsdb</code> only</td></tr>
+    <tr><td>4 Photos and queues</td><td>Anushath</td><td>16.176.44.41</td><td>ECR, bucket, three queues, SNS topic, the shared key</td></tr>
+    <tr><td>5 Assessment and status</td><td>Zazna</td><td>32.236.159.134</td><td>Nothing of its own</td></tr>
+  </tbody>
+</table>
+<ol>
+  <li>Account 4 creates the bucket, queues, topic, and images, and sends the registry, region, and key.</li>
+  <li>Account 1 creates its RDS and secret, then starts discovery and the gateway, and sends <code>3.104.193.200</code> as <code>DISCOVERY_PUBLIC_IP</code>.</li>
+  <li>Accounts 2 and 3 create their RDS instances and secrets and start policy and record.</li>
+  <li>Account 4 starts intake after the policy and record addresses exist.</li>
+  <li>Account 5 starts after the record address and the key exist.</li>
+  <li>Account 1 starts notification last, after the record address and the topic ARN exist.</li>
+</ol>
+<p>The finish line is a photo posted to <code>http://3.104.193.200:8080/api/claims</code> that returns 202, then a poll that reaches NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims.</p>
+
+<h2>Every EC2 host</h2>
+<p>Amazon Linux 2023, t3.micro, a public IPv4 address. A t3.micro cannot compile the images. Build on a laptop or in GitHub Actions, then pull.</p>
+<pre>sudo dnf install -y docker git
+sudo systemctl enable --now docker
+sudo usermod -aG docker ec2-user</pre>
+<p>Log out and back in, clone the repository, then:</p>
+<pre>aws configure
+aws ecr get-login-password --region ap-southeast-2 \
+  | docker login --username AWS --password-stdin \
+    008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</pre>
+<p>Copy <code>deploy/env/account-N.env.example</code> to <code>deploy/env/account-N.env</code> on that host. Do not commit the copy. The example files already hold the addresses below.</p>
+
+<h2>Account 4 — what already exists</h2>
+<table>
+  <thead><tr><th>Item</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Account and region</td><td><code>008485360063</code>, <code>ap-southeast-2</code></td></tr>
+    <tr><td>Registry</td><td><code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code></td></tr>
+    <tr><td>EC2</td><td><code>MP-SERVER</code>, <code>i-0f47263686033decc</code>, Elastic IP <code>16.176.44.41</code>, private <code>10.0.2.189</code></td></tr>
+    <tr><td>Network</td><td>Amazon Linux 2023, <code>ap-southeast-2a</code>, VPC <code>vpc-09eec2c03c061c05c</code>, subnet <code>subnet-01d0126d94ed43404</code></td></tr>
+    <tr><td>IAM</td><td>User <code>shield-lab</code>, <code>arn:aws:iam::008485360063:user/shield-lab</code>, policy <code>AdministratorAccess</code>. Access key id <code>AKIAQD6OEKG73CQUEFBJ</code>. The secret is not written here</td></tr>
+    <tr><td>Instance role</td><td><code>EC2-SSM-Managed-Role</code>. Metadata hop limit 2 so a container can read Secrets Manager</td></tr>
+    <tr><td>Repositories</td><td><code>shield-discovery-server</code>, <code>shield-api-gateway</code>, <code>shield-policy-service</code>, <code>shield-claims-intake-service</code>, <code>shield-claims-record-service</code>, <code>shield-claims-status-service</code>, <code>shield-damage-assessment-service</code>, <code>shield-notification-service</code>. Mutable, AES-256</td></tr>
+  </tbody>
+</table>
+<p>GitHub Actions uses the <code>shield-lab</code> key in the repository secrets <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>, plus <code>SONAR_TOKEN</code>. The region variable is <code>ap-southeast-2</code>. If <code>EC2_INSTANCE_ID</code> is set it must be <code>i-0f47263686033decc</code>, and that step restarts the single-host compose file, not the five-account files. The workflow runs on push to main, on a pull request, and by hand with <code>workflow_dispatch</code>. OWASP Dependency-Check and the NVD key are not used. Maven is mirrored to the Google Maven Central store, with a retry when Central returns HTTP 429. The matrix builds two services at a time.</p>
+<p>Bucket <code>shield-claim-images</code>, block public access on, versioning off, SSE-S3. If that global name is taken, use <code>shield-claim-images-&lt;group&gt;</code> and set <code>APP_AWS_BUCKET</code> in accounts 4 and 5. Create the dead-letter queue before the intake queue:</p>
+<pre>aws sqs create-queue --queue-name shield-claims-intake-dlq
+aws sqs create-queue --queue-name shield-claims-estimated
+DLQ_URL=$(aws sqs get-queue-url --queue-name shield-claims-intake-dlq --query QueueUrl --output text)
+DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names QueueArn --query Attributes.QueueArn --output text)
+aws sqs create-queue --queue-name shield-claims-intake --attributes file:///tmp/intake-queue.json
+aws sns create-topic --name shield-claim-notifications</pre>
+<p>The intake queue attributes are visibility timeout 30 and a redrive policy with <code>maxReceiveCount</code> 3. The topic ARN is <code>arn:aws:sns:ap-southeast-2:008485360063:shield-claim-notifications</code>.</p>
+<p>Environment: <code>PUBLIC_IP=16.176.44.41</code>, <code>DISCOVERY_PUBLIC_IP=3.104.193.200</code>, <code>POLICY_PUBLIC_IP=52.63.44.214</code>, <code>RECORD_PUBLIC_IP=54.253.6.39</code>, <code>APP_AWS_BUCKET=shield-claim-images</code>, <code>APP_AWS_CREDENTIALS_SECRET=app_aws_credentials</code>. Start with <code>deploy/account-4.yml</code> after those three addresses exist. Done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> at port 8081 and a gateway upload returns 202.</p>
+
+<h2>Secrets</h2>
+<p>The import lives only in <code>application-aws.yaml</code>. A missing secret stops that container. The Secrets Manager client uses the EC2 instance role through the metadata service, not the <code>shield-lab</code> key. Account 4’s key cannot read a secret in another account, so each account creates its own secret and copies the key into it when the container needs AWS APIs. Database username and password, and <code>APP_AWS_ACCESS_KEY</code> / <code>APP_AWS_SECRET_KEY</code>, are not passed as environment variables on the five-account compose files. An environment variable would override the secret.</p>
+<table>
+  <thead><tr><th>Account</th><th>Secret</th><th>JSON keys</th></tr></thead>
+  <tbody>
+    <tr><td>1 Thasneem</td><td><code>notification_db_credentials</code></td><td><code>username</code>, <code>password</code>. Username <code>shield</code>. Password is the RDS master password</td></tr>
+    <tr><td>1 Thasneem</td><td><code>app_aws_credentials</code></td><td><code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code></td></tr>
+    <tr><td>2 Ashan</td><td><code>policy_db_credentials</code></td><td><code>username</code>, <code>password</code></td></tr>
+    <tr><td>3 Fazna</td><td><code>claims_db_credentials</code></td><td><code>username</code>, <code>password</code></td></tr>
+    <tr><td>4 Anushath</td><td><code>app_aws_credentials</code></td><td><code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code></td></tr>
+    <tr><td>5 Zazna</td><td><code>app_aws_credentials</code></td><td><code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code></td></tr>
+  </tbody>
+</table>
+<p>Each instance role needs <code>secretsmanager:GetSecretValue</code> on the secrets that host reads, and the metadata hop limit must be 2. RDS is PostgreSQL 16, class <code>db.t3.micro</code>, 20 GiB, Multi-AZ off, public access yes, master username <code>shield</code>.</p>
+<table>
+  <thead><tr><th>Database</th><th>JDBC URL</th></tr></thead>
+  <tbody>
+    <tr><td>notificationdb on <code>shield-notify</code></td><td><code>jdbc:postgresql://database-1.c3kk8symys12.ap-southeast-2.rds.amazonaws.com:5432/notificationdb?sslmode=require</code></td></tr>
+    <tr><td>policydb on <code>shield-policy</code></td><td><code>jdbc:postgresql://database-1.cpg6ccgk8w88.ap-southeast-2.rds.amazonaws.com:5432/policydb?sslmode=require</code></td></tr>
+    <tr><td>claimsdb on <code>shield-record</code></td><td><code>jdbc:postgresql://database-1.cf8866im2vbx.ap-southeast-2.rds.amazonaws.com:5432/claimsdb?sslmode=require</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Account 1 — Thasneem, 3.104.193.200</h2>
+<p>Containers: discovery 8761, gateway 8080, notification 8086. Create <code>shield-notify</code> and both secrets before notification starts. Discovery and the gateway can start earlier.</p>
+<pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
+docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
+<p>After accounts 3 and 4 are up, run the same compose file without the service names so notification starts too. <code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>SNS_TOPIC_ARN</code> is the topic above. Done when Eureka lists the other five services on public IPs, <code>curl http://3.104.193.200:8080/api/policies</code> lists holders, <code>/api/policies/SM-10001</code> is ACTIVE, <code>/api/claims</code> lists claims, and an upload returns 202 and later reaches NOTIFIED.</p>
+
+<h2>Account 2 — Ashan, 52.63.44.214</h2>
+<p><code>policy-service</code> on 8082. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>POLICY_DB_SECRET</code> is <code>policy_db_credentials</code>. The <code>shield-lab</code> key is not placed in this container.</p>
+<pre>docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
+docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d</pre>
+<p>Done when Eureka shows <code>POLICY-SERVICE</code> at <code>52.63.44.214:8082</code> and the gateway returns ACTIVE for <code>SM-10001</code>. Send <code>52.63.44.214</code> to accounts 1 and 4 as <code>POLICY_PUBLIC_IP</code>.</p>
+
+<h2>Account 3 — Fazna, 54.253.6.39</h2>
+<p><code>claims-record-service</code> on 8083. This account already had one RDS instance for another project, so <code>notificationdb</code> lives on account 1. This host creates only <code>claimsdb</code>. <code>CLAIMS_DB_SECRET</code> is <code>claims_db_credentials</code>.</p>
+<pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
+docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
+<p>Done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> at port 8083. Send <code>54.253.6.39</code> to accounts 1, 4, and 5 as <code>RECORD_PUBLIC_IP</code>.</p>
+
+<h2>Account 5 — Zazna, 32.236.159.134</h2>
+<p><code>claims-status-service</code> on 8084 and <code>damage-assessment-service</code> on 8085. No database. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>APP_AWS_BUCKET</code> is <code>shield-claim-images</code>. <code>APP_REKOGNITION_MODE</code> is <code>aws</code> in <code>deploy/account-5.yml</code>. Queues are looked up by name. This account does not create them.</p>
+<pre>docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
+docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
+<p>Done when both services are UP on 8084 and 8085 and a poll through account 1 reaches NOTIFIED with a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
+
+<h2>Who pulls again</h2>
+<p>A new image must be built and pushed before a host pulls it. For the list endpoints only, pull <code>api-gateway</code> on account 1, <code>policy-service</code> on account 2, <code>claims-record-service</code> on account 3, and <code>claims-status-service</code> on account 5. Intake does not change for those two calls. For the Secrets Manager change as well, also pull notification on account 1, intake on account 4, and assessment on account 5. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
+
+<h2>What each account sends</h2>
+<table>
+  <thead><tr><th>From</th><th>Send</th><th>To</th></tr></thead>
+  <tbody>
+    <tr><td>Account 4, Anushath</td><td>Registry, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key</td><td>All accounts. Accounts 1, 4, and 5 store the key in <code>app_aws_credentials</code></td></tr>
+    <tr><td>Account 4</td><td>Topic ARN and <code>16.176.44.41</code></td><td>Account 1</td></tr>
+    <tr><td>Account 4</td><td>Bucket name</td><td>Account 5</td></tr>
+    <tr><td>Account 1, Thasneem</td><td><code>3.104.193.200</code> as <code>DISCOVERY_PUBLIC_IP</code></td><td>Accounts 2, 3, 4, and 5</td></tr>
+    <tr><td>Account 2, Ashan</td><td><code>52.63.44.214</code> as <code>POLICY_PUBLIC_IP</code></td><td>Accounts 1 and 4</td></tr>
+    <tr><td>Account 3, Fazna</td><td><code>54.253.6.39</code> as <code>RECORD_PUBLIC_IP</code></td><td>Accounts 1, 4, and 5</td></tr>
+    <tr><td>Account 5, Zazna</td><td><code>32.236.159.134</code></td><td>Accounts 1 and 3</td></tr>
+  </tbody>
+</table>
+
+<p class="kicker">05</p>
+<h1>Inbound rules</h1>
+<p>Delete every All traffic rule from <code>0.0.0.0/0</code> on every EC2 security group and every RDS security group. Then add only the rows below. Type is Custom TCP. The source is the address with <code>/32</code>. Port 8080 on account 1 is the only rule that stays <code>0.0.0.0/0</code>. Outbound stays all traffic, so the containers can still reach ECR, S3, SQS, SNS, Rekognition, and RDS. A private 10.x or 172.x address will not work between accounts. These rows are the same rules as the inbound-port guide and the security-group matrix.</p>
+<table>
+  <thead><tr><th>Host</th><th>Name</th><th>Host IP</th><th>Group</th><th>Open ports</th></tr></thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td>3.104.193.200</td><td>shield-front</td><td>22, 8080, 8761</td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td>52.63.44.214</td><td>shield-policy</td><td>22, 8082</td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td>54.253.6.39</td><td>shield-record</td><td>22, 8083</td></tr>
+    <tr><td>Account 4</td><td>Anushath</td><td>16.176.44.41</td><td>shield-intake</td><td>22, 8081</td></tr>
+    <tr><td>Account 5</td><td>Zazna</td><td>32.236.159.134</td><td>shield-workers</td><td>22, 8084</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Host</th><th>Name</th><th>Host IP</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td>3.104.193.200</td><td>8080</td><td><code>0.0.0.0/0</code>. The marker’s browser</td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td>3.104.193.200</td><td>8761</td><td>Account 2, Ashan, <code>52.63.44.214/32</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td>3.104.193.200</td><td>8761</td><td>Account 3, Fazna, <code>54.253.6.39/32</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td>3.104.193.200</td><td>8761</td><td>Account 4, Anushath, <code>16.176.44.41/32</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td>3.104.193.200</td><td>8761</td><td>Account 5, Zazna, <code>32.236.159.134/32</code></td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td>52.63.44.214</td><td>8082</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code>, and Account 4, Anushath, <code>16.176.44.41/32</code></td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td>54.253.6.39</td><td>8083</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code>; Account 4, Anushath, <code>16.176.44.41/32</code>; Account 5, Zazna, <code>32.236.159.134/32</code></td></tr>
+    <tr><td>Account 4</td><td>Anushath</td><td>16.176.44.41</td><td>8081</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code> only</td></tr>
+    <tr><td>Account 5</td><td>Zazna</td><td>32.236.159.134</td><td>8084</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code> only</td></tr>
+  </tbody>
+</table>
+<p>SSH port 22 is that person’s own laptop public IP as <code>/32</code>, not another account’s EC2 address. In the console, My IP is the right choice.</p>
+<table>
+  <thead><tr><th>Database group</th><th>Account</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>shield-notify-db</td><td>1 Thasneem</td><td>5432</td><td>Security group <code>shield-front</code></td></tr>
+    <tr><td>shield-policy-db</td><td>2 Ashan</td><td>5432</td><td>Security group <code>shield-policy</code></td></tr>
+    <tr><td>shield-record-db</td><td>3 Fazna</td><td>5432</td><td>Security group <code>shield-record</code></td></tr>
+  </tbody>
+</table>
+<p>Accounts 4 and 5 have no database. Port 8086 on Thasneem’s host (notification) and port 8085 on Zazna’s host (assessment) have no inbound rule. They only call out. After the change, a phone on another network can still open <code>http://3.104.193.200:8080</code>. That phone must not reach 22, 5432, 8081, 8082, 8083, 8084, 8085, 8086, or 8761 on any of the five addresses.</p>
+
+<p class="kicker">06</p>
+<h1>Pipeline</h1>
+<p>One GitHub Actions workflow builds the eight services. It stops when tests fail, when the Sonar quality gate fails, or when Trivy reports a CRITICAL finding. A vulnerable image is not pushed. The quality gate needs at least 80 percent coverage on new code. JaCoCo writes that report during <code>verify</code>.</p>
+<table>
+  <thead><tr><th>Step</th><th>What runs</th><th>Gate</th></tr></thead>
+  <tbody>
+    <tr><td>1. Start</td><td>Push to main, a pull request, or a manual run. Checkout v5 with full history</td><td>ubuntu-latest</td></tr>
+    <tr><td>2. JDK</td><td>setup-java v5, Temurin 21</td><td>Matches every pom</td></tr>
+    <tr><td>3. Tests</td><td><code>mvn -B test</code>, retried on HTTP 429</td><td>A test failure stops the job</td></tr>
+    <tr><td>4. Sonar</td><td><code>mvn verify sonar:sonar</code>, plugin 5.9.0.7382, quality gate wait</td><td>The gate must pass</td></tr>
+    <tr><td>5. Image</td><td>Multi-stage Docker build, non-root runtime. Tags <code>latest</code> and the commit</td><td>Provenance disabled</td></tr>
+    <tr><td>6. Trivy</td><td>Scan that image</td><td>CRITICAL fails the job</td></tr>
+    <tr><td>7. ECR</td><td>configure-aws-credentials v6, then amazon-ecr-login v2</td><td>Push only after Sonar and Trivy</td></tr>
+    <tr><td>8. Deploy</td><td>Systems Manager on the one host, only when <code>EC2_INSTANCE_ID</code> is set</td><td><code>docker compose -f docker-compose.aws.yml pull</code> and <code>up -d</code> in <code>/opt/shield</code></td></tr>
+  </tbody>
+</table>
+<p>The laptop compose starts discovery first, then PostgreSQL and LocalStack, so S3 and SQS work without AWS. Rekognition is stubbed when the endpoint is LocalStack. Services log claim ids and status changes. They do not log image bytes or secret values.</p>
+<p>AWS operates the regions, the hardware, S3 durability, SQS durability, and the RDS platform. Shield Mutual operates the guest: AMI patching, the security groups, the IAM roles, the secret values, the application code, and the decision to encrypt and to back up. Restoring a Single-AZ database and an EC2 host is Shield Mutual’s recovery.</p>
+
+<p class="kicker">07</p>
+<h1>Shared responsibility in one page</h1>
+<p>The presentation’s security slide matches this lab. The database password and the <code>shield-lab</code> key live in Secrets Manager. The instance role reads the secret at startup. Images use SSE-S3. Containers hold no passwords. Each host’s security group publishes only the ports in section 05. A data-centre failure is AWS’s physical recovery of S3 and SQS. Bringing the database and the host back is the group’s runbook, using the targets in section 02.</p>
+
+</body>
+</html>

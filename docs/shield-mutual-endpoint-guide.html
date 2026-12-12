@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Endpoint guide</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 16mm 14mm;
+    @top-left {
+      content: "Shield Mutual Insurance  ·  EEI6369  ·  Endpoint guide";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @top-right {
+      content: "SM-CLAIMS-API-007";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.06em;
+      color: #6A6258;
+    }
+    @bottom-left {
+      content: "12 December 2026";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1C2430;
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.4;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  h1, h2, table, .kicker, pre {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  h1 {
+    font-size: 18pt;
+    font-weight: 600;
+    color: #0E1C2F;
+    margin: 0 0 6pt;
+    line-height: 1.15;
+  }
+  h2 {
+    font-size: 12.5pt;
+    font-weight: 600;
+    color: #16324A;
+    margin: 12pt 0 4pt;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    font-weight: 650;
+    color: #0E1C2F;
+    margin: 10pt 0 2pt;
+    break-after: avoid;
+  }
+  p { margin: 0 0 7pt; }
+  code, pre {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.4pt;
+  }
+  pre {
+    background: #F7F4EF;
+    border-left: 3px solid #C4A36A;
+    padding: 6pt 8pt;
+    margin: 4pt 0 8pt;
+    white-space: pre-wrap;
+    break-inside: avoid;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 10pt;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th {
+    text-align: left;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    font-weight: 600;
+    padding: 5pt 6pt;
+  }
+  td {
+    padding: 4pt 6pt;
+    vertical-align: top;
+    border-bottom: 0.6pt solid #E6E0D6;
+  }
+  tbody tr:nth-child(even) td { background: #F7F4EF; }
+  .kicker {
+    font-size: 8pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 600;
+    margin: 0 0 2pt;
+  }
+  ul.clean { margin: 2pt 0 8pt 16pt; padding: 0; }
+  ul.clean li { margin: 0 0 3pt; }
+</style>
+</head>
+<body>
+
+<p class="kicker">EEI6369 Cloud Computing</p>
+<h1>Endpoint guide</h1>
+<p>For a developer wiring a UI, calling a service directly, or adding a policy holder. The UI talks only to the API gateway. The gateway resolves the target through Eureka and forwards the call. Record, assessment, and notification endpoints are not on the gateway. Assessment and notification also wake themselves on a timer. Nothing in the UI starts them.</p>
+<p>Local base URL: <code>http://localhost:8080</code>. Lab base URL, account 1 (Thasneem): <code>http://3.104.193.200:8080</code>. The examples below use localhost. Replace the host with <code>3.104.193.200</code> when the call goes to the lab.</p>
+
+<h2>Who calls what</h2>
+<table>
+  <thead><tr><th>Caller</th><th>Address</th><th>What it is for</th></tr></thead>
+  <tbody>
+    <tr><td>Policyholder UI</td><td><code>:8080</code></td><td>List holders, register a holder, read one policy, submit a photo, list claims, poll one claim</td></tr>
+    <tr><td>Developer</td><td><code>:8080/api/gateway</code></td><td>See which service a path uses, and the address Eureka returned</td></tr>
+    <tr><td>Developer</td><td><code>:8761</code></td><td>Eureka page. Registration is automatic when a service starts</td></tr>
+    <tr><td>Another service</td><td>Container DNS and the service port</td><td>Policy check, claim row, status read</td></tr>
+    <tr><td>The service itself</td><td>No HTTP call</td><td>Queue pollers and the queued-claim sweeper</td></tr>
+  </tbody>
+</table>
+
+<h2>Endpoints the UI uses</h2>
+<p>Send these to the gateway. Do not call ports 8081–8086 from the app. The gateway keeps the multipart body, so the photo is not dropped on the way to intake. The photo limit is 7 MB.</p>
+
+<h3>GET /api/policies</h3>
+<p>Forwards to policy-service. Returns every policy holder. The seeded rows are <code>SM-10001</code> (A. Perera, ACTIVE) and <code>SM-10002</code> (N. Silva, LAPSED) when the policies table was empty at startup.</p>
+<pre>curl http://localhost:8080/api/policies</pre>
+
+<h3>POST /api/policies</h3>
+<p>Forwards to policy-service. Content type is <code>application/json</code>. A new policy number returns 201 Created and the stored row. The same number again returns 409. A missing field, a policy number longer than 32 characters, or a status other than ACTIVE or LAPSED returns 400.</p>
+<pre>curl -H 'Content-Type: application/json' \
+  -d '{"policyNumber":"SM-10003","holderName":"K. Fernando",
+       "vehicleRegistration":"WP-CAB-1003","status":"ACTIVE",
+       "coverLimit":4000000,"deductible":25000}' \
+  http://localhost:8080/api/policies</pre>
+
+<h3>GET /api/policies/{policyNumber}</h3>
+<p>Forwards to policy-service. Use this before upload so the screen can show the holder, the vehicle, and whether the policy is active. An unknown number returns 404. Intake calls this same path and accepts a claim only when the stored status is ACTIVE.</p>
+<pre>curl http://localhost:8080/api/policies/SM-10001</pre>
+
+<h3>POST /api/claims</h3>
+<p>Forwards to claims-intake-service. Content type is <code>multipart/form-data</code>. Fields are <code>policyNumber</code> and <code>photo</code>. A successful call returns 202 Accepted as soon as the photo, the claim row, and the queue message are stored. Damage assessment has not run yet. A lapsed policy returns 409. An empty photo returns 400.</p>
+<pre>curl -F policyNumber=SM-10001 -F photo=@crash.jpg \
+  http://localhost:8080/api/claims</pre>
+<pre>{"claimId":"eaec9ea8-be0a-4007-b925-057bcad6f623","status":"QUEUED"}</pre>
+
+<h3>GET /api/claims</h3>
+<p>Forwards to claims-status-service, which reads every row from claims-record-service. Each item has the claim id, policy number, status, severity, cost band, and a presigned <code>imageUrl</code> that lasts 15 minutes.</p>
+<pre>curl http://localhost:8080/api/claims</pre>
+
+<h3>GET /api/claims/{claimId}</h3>
+<p>Forwards to claims-status-service. Poll this with the <code>claimId</code> from the 202. Status moves QUEUED, ASSESSING, ESTIMATED, NOTIFIED.</p>
+<pre>curl http://localhost:8080/api/claims/eaec9ea8-be0a-4007-b925-057bcad6f623</pre>
+<pre>{"claimId":"...","policyNumber":"SM-10001","status":"NOTIFIED",
+ "severity":"MODERATE","costBand":"LKR 75000-200000","imageUrl":"https://..."}</pre>
+
+<h2>Endpoints that are not for the UI</h2>
+<p>These stay on the service port. The gateway has no route for them. Use them from another service, or from your machine while debugging.</p>
+<table>
+  <thead><tr><th>Call</th><th>Port</th><th>Who uses it</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /api/records</code></td><td>8083</td><td>Status, to build the list of every claim. Omit <code>status</code> and the service returns every row.</td></tr>
+    <tr><td><code>GET /api/records?status=QUEUED</code></td><td>8083</td><td>Intake sweeper. Republishes queue messages for rows still waiting.</td></tr>
+    <tr><td><code>POST /api/records</code></td><td>8083</td><td>Intake, after the photo is stored. Body: claimId, policyNumber, s3Bucket, s3Key, submittedAt. Returns 201. The same claimId returns the existing row.</td></tr>
+    <tr><td><code>PUT /api/records/{claimId}</code></td><td>8083</td><td>Assessment sets ASSESSING, then ESTIMATED with labels, severity, and costBand. Notification sets NOTIFIED. Omitted estimate fields are kept.</td></tr>
+    <tr><td><code>GET /api/records/{claimId}</code></td><td>8083</td><td>Assessment, to skip a claim that is already ESTIMATED or NOTIFIED. Status, to build the poll response.</td></tr>
+    <tr><td><code>GET /api/notifications/{claimId}</code></td><td>8086</td><td>Read the stored SNS notice. 404 if that claim has not been notified.</td></tr>
+    <tr><td><code>GET /api/assessment/preview?labels=glass</code></td><td>8085</td><td>Runs the cost rules without a photo. glass or windshield is HIGH, a scratch is LOW, anything else is MODERATE.</td></tr>
+    <tr><td><code>GET /api/registry</code></td><td>8761</td><td>Short description of the discovery server.</td></tr>
+    <tr><td><code>GET /api/gateway/routes</code></td><td>8080</td><td>The six UI routes and the service id each one uses.</td></tr>
+    <tr><td><code>GET /api/gateway/services/{serviceId}</code></td><td>8080</td><td>Instances Eureka currently has for that id, for example <code>claims-intake-service</code>.</td></tr>
+    <tr><td><code>GET /actuator/health</code></td><td>each</td><td>Process health. Docker uses it on the discovery server.</td></tr>
+  </tbody>
+</table>
+<p>Direct policy read, if you are not going through the gateway: <code>GET http://localhost:8082/api/policies</code> and <code>GET http://localhost:8082/api/policies/SM-10001</code>. Intake calls the single-policy path at <code>http://policy-service:8082</code> inside Compose. On the lab, policy-service is Ashan’s host <code>52.63.44.214:8082</code>, the record service is Fazna’s host <code>54.253.6.39:8083</code>, and the status service is Zazna’s host <code>32.236.159.134:8084</code>.</p>
+
+<h2>Work that starts by itself</h2>
+<p>No controller triggers these. They keep running for the life of the process. A UI poll does not make them run. The poll only reads the row they have already updated.</p>
+<table>
+  <thead><tr><th>Job</th><th>Service</th><th>Interval</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Intake poller</td><td>damage-assessment-service</td><td>2 seconds</td><td>Reads up to 2 messages from <code>shield-claims-intake</code>. Loads the photo, writes ASSESSING then ESTIMATED, publishes <code>shield-claims-estimated</code>. A failed receive is left on the queue. After 3 receives SQS moves it to <code>shield-claims-intake-dlq</code>.</td></tr>
+    <tr><td>Estimate poller</td><td>notification-service</td><td>2 seconds</td><td>Reads the estimate queue, publishes one SNS message, stores one notification row, and sets the claim to NOTIFIED. A second message for the same claim is ignored.</td></tr>
+    <tr><td>Queued-claim sweeper</td><td>claims-intake-service</td><td>60 seconds</td><td>Loads rows still in QUEUED and sends the queue message again. Assessment ignores a claim that has already been estimated.</td></tr>
+  </tbody>
+</table>
+<p>Locally, Rekognition is stubbed, so every photo is scored as Bumper and Dent: severity MODERATE, cost band LKR 75000-200000. On Zazna’s host, <code>APP_REKOGNITION_MODE=aws</code> and the labels come from DetectLabels. Database passwords and the <code>shield-lab</code> key are read from Secrets Manager when the <code>aws</code> profile starts. They are not query parameters and they are not fields on these endpoints.</p>
+
+<h2>Order a UI developer can rely on</h2>
+<ul class="clean">
+  <li><code>GET /api/policies</code> lists the holders. <code>POST /api/policies</code> registers another. <code>GET /api/policies/{policyNumber}</code> then returns that one row.</li>
+  <li><code>POST /api/claims</code> returns 202 and a claimId. Show that id and stop waiting on the upload call.</li>
+  <li><code>GET /api/claims</code> lists every claim. Poll <code>GET /api/claims/{claimId}</code> until status is NOTIFIED. Then show severity, costBand, and imageUrl.</li>
+</ul>
+<p>Service registration is not an API the UI calls. Each service registers with Eureka on startup using its <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance from that registry.</p>
+
+</body>
+</html>
