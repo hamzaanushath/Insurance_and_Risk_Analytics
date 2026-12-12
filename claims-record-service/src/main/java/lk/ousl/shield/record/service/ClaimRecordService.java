@@ -54,6 +54,10 @@ public class ClaimRecordService {
                 .orElseThrow(() -> new ClaimNotFoundException(claimId));
     }
 
+    public List<ClaimResponse> all() {
+        return claims.findAll().stream().map(ClaimResponse::from).toList();
+    }
+
     public List<ClaimResponse> byStatus(ClaimStatus status) {
         return claims.findByStatus(status).stream().map(ClaimResponse::from).toList();
     }

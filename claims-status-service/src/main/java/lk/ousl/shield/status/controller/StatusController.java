@@ -1,5 +1,6 @@
 package lk.ousl.shield.status.controller;
 
+import java.util.List;
 import java.util.UUID;
 import lk.ousl.shield.status.dto.ClaimStatusResponse;
 import lk.ousl.shield.status.service.StatusService;
@@ -14,6 +15,11 @@ public class StatusController {
 
     public StatusController(StatusService status) {
         this.status = status;
+    }
+
+    @GetMapping("/api/claims")
+    public List<ClaimStatusResponse> list() {
+        return status.list();
     }
 
     @GetMapping("/api/claims/{claimId}")

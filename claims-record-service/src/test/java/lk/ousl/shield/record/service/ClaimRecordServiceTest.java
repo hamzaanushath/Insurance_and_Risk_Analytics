@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lk.ousl.shield.record.dto.CreateClaimRequest;
@@ -36,6 +37,19 @@ class ClaimRecordServiceTest {
 
         assertThat(response.status()).isEqualTo(ClaimStatus.QUEUED);
         verify(claims, never()).save(any());
+    }
+
+    @Test
+    void listsEveryClaim() {
+        UUID claimId = UUID.randomUUID();
+        ClaimRecord existing = new ClaimRecord(claimId, "SM-10001", "shield-claim-images", "claims/a.jpg", Instant.parse("2026-12-09T08:00:00Z"));
+        when(claims.findAll()).thenReturn(List.of(existing));
+
+        var response = new ClaimRecordService(claims).all();
+
+        assertThat(response).hasSize(1);
+        assertThat(response.get(0).claimId()).isEqualTo(claimId);
+        assertThat(response.get(0).status()).isEqualTo(ClaimStatus.QUEUED);
     }
 
     @Test

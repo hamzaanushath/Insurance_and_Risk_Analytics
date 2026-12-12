@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.util.List;
 import lk.ousl.shield.policy.dto.PolicyResponse;
 import lk.ousl.shield.policy.exception.GlobalExceptionHandler;
 import lk.ousl.shield.policy.exception.PolicyAlreadyExistsException;
@@ -40,6 +41,20 @@ class PolicyControllerTest {
         mockMvc.perform(get("/api/policies/SM-10001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void listReturnsEveryHolder() throws Exception {
+        when(policies.list()).thenReturn(List.of(new PolicyResponse(
+                "SM-10001", "A. Perera", "WP-CAB-1001",
+                PolicyStatus.ACTIVE, new BigDecimal("5000000"), new BigDecimal("25000"))));
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new PolicyController(policies))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(get("/api/policies"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].holderName").value("A. Perera"));
     }
 
     @Test

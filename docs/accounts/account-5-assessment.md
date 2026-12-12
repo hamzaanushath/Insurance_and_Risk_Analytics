@@ -38,7 +38,7 @@ The queues are looked up by name with account 4's key: `shield-claims-intake` an
 cp deploy/env/account-5.env.example deploy/env/account-5.env
 ```
 
-`PUBLIC_IP` is this instance's public IPv4 address. `APP_AWS_BUCKET` must be the same name account 4 created. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. Create that secret in this account with the JSON keys `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY`, using account 4's `shield-lab` key. Attach an instance role that can call `secretsmanager:GetSecretValue` on it, and set the metadata hop limit to 2. `APP_REKOGNITION_MODE` is already `aws` in `deploy/account-5.yml`, so label detection runs with that key.
+The example file already contains this account's values. `PUBLIC_IP` is `32.236.159.134`. `DISCOVERY_PUBLIC_IP` is `3.104.193.200`. `RECORD_PUBLIC_IP` is `54.253.6.39`. `APP_AWS_BUCKET` is `shield-claim-images`. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. Create that secret in this account with the JSON keys `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY`, using account 4's `shield-lab` key. Attach an instance role that can call `secretsmanager:GetSecretValue` on it, and set the metadata hop limit to 2. `APP_REKOGNITION_MODE` is already `aws` in `deploy/account-5.yml`, so label detection runs with that key.
 
 ## Start
 

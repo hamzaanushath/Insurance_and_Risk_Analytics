@@ -373,7 +373,7 @@
 </ol>
 <div class="callout">
   <p class="label">Finish line</p>
-  <p>A claim is uploaded only to account 1, on port 8080. <code>POST /api/claims</code> returns <code>202</code>. Poll <code>GET /api/claims/{claimId}</code> until <code>status</code> is <code>NOTIFIED</code>.</p>
+  <p>A claim is uploaded only to account 1, on port 8080. <code>POST /api/claims</code> returns <code>202</code>. <code>GET /api/claims</code> lists every claim. Poll <code>GET /api/claims/{claimId}</code> until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder.</p>
 </div>
 
 <h2>03 — Every EC2 host</h2>
@@ -431,12 +431,12 @@ aws ecr get-login-password --region ap-southeast-2 \
 <p>In Secrets Manager, same region, create a secret named <code>notification_db_credentials</code> with the JSON keys <code>username</code> and <code>password</code>. <code>username</code> is <code>shield</code>. <code>password</code> is the RDS master password. Create a second secret named <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>, using account 4’s <code>shield-lab</code> key. Attach an instance role that can call <code>secretsmanager:GetSecretValue</code> on both secrets, and set the instance metadata hop limit to 2 so the container can use the role.</p>
 
 <h2>Values you collect</h2>
-<p>From account 4: registry <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, the <code>shield-lab</code> access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. Account 4’s host address, for the Eureka rule above, is <code>16.176.44.41</code>. From your own EC2 console, copy the public IPv4 address. That value is <code>PUBLIC_IP</code>. From account 3, take only the EC2 public IP.</p>
+<p>From account 4: registry <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, the <code>shield-lab</code> access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. This host’s public address is <code>3.104.193.200</code>. Account 3’s address, for <code>RECORD_PUBLIC_IP</code>, is <code>54.253.6.39</code>. Account 4’s host address, for the Eureka rule above, is <code>16.176.44.41</code>.</p>
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-1.env.example deploy/env/account-1.env</pre>
-<p>Set <code>NOTIFICATION_DB_URL</code> to this account’s RDS endpoint. <code>NOTIFICATION_DB_SECRET</code> is <code>notification_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
-<pre>jdbc:postgresql://&lt;shield-notify-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
+<p><code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>NOTIFICATION_DB_SECRET</code> is <code>notification_db_credentials</code>. <code>APP_AWS_CREDENTIALS_SECRET</code> is <code>app_aws_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>. <code>SNS_TOPIC_ARN</code> is <code>arn:aws:sns:ap-southeast-2:008485360063:shield-claim-notifications</code>.</p>
+<pre>jdbc:postgresql://database-1.c3kk8symys12.ap-southeast-2.rds.amazonaws.com:5432/notificationdb?sslmode=require</pre>
 <p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>SNS_TOPIC_ARN</code> from account 4. <code>APP_AWS_CREDENTIALS_SECRET</code> is <code>app_aws_credentials</code>. Discovery and the gateway can start before the database exists.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
@@ -481,8 +481,8 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-2.env.example deploy/env/account-2.env</pre>
-<p><code>PUBLIC_IP</code> is this instance’s public IPv4 address. <code>DISCOVERY_PUBLIC_IP</code> comes from account 1. <code>ECR_REGISTRY</code> comes from account 4. <code>AWS_REGION</code> is <code>ap-southeast-2</code>. <code>POLICY_DB_SECRET</code> is <code>policy_db_credentials</code>.</p>
-<pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/policydb?sslmode=require</pre>
+<p><code>PUBLIC_IP</code> is <code>52.63.44.214</code>. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>POLICY_DB_SECRET</code> is <code>policy_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
+<pre>jdbc:postgresql://database-1.cpg6ccgk8w88.ap-southeast-2.rds.amazonaws.com:5432/policydb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
 docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d</pre>
 <p>The service creates the <code>policies</code> table and seeds <code>SM-10001</code> (active) and <code>SM-10002</code> (lapsed) when the table is empty.</p>
@@ -520,8 +520,8 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-3.env.example deploy/env/account-3.env</pre>
-<p><code>CLAIMS_DB_URL</code> uses <code>claimsdb</code> on this account’s RDS instance. <code>CLAIMS_DB_SECRET</code> is <code>claims_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
-<pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/claimsdb?sslmode=require</pre>
+<p><code>PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>CLAIMS_DB_SECRET</code> is <code>claims_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
+<pre>jdbc:postgresql://database-1.cf8866im2vbx.ap-southeast-2.rds.amazonaws.com:5432/claimsdb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
 docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
 <p>You are done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> UP at your public IP, port 8083.</p>
@@ -590,7 +590,7 @@ aws sns create-topic --name shield-claim-notifications</pre>
 </table>
 
 <h2>Environment and start</h2>
-<p>Wait until <code>DISCOVERY_PUBLIC_IP</code>, <code>POLICY_PUBLIC_IP</code>, and <code>RECORD_PUBLIC_IP</code> are real.</p>
+<p><code>PUBLIC_IP</code> is <code>16.176.44.41</code>. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>POLICY_PUBLIC_IP</code> is <code>52.63.44.214</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>APP_AWS_BUCKET</code> is <code>shield-claim-images</code>. <code>APP_AWS_CREDENTIALS_SECRET</code> is <code>app_aws_credentials</code>.</p>
 <pre>cp deploy/env/account-4.env.example deploy/env/account-4.env
 docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml pull
 docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d</pre>
@@ -623,7 +623,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 </table>
 
 <h2>Values, environment, and start</h2>
-<p>From account 4, take <code>ECR_REGISTRY</code>, the region, the <code>shield-lab</code> key, and the bucket name. Store the key in a secret named <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role must be allowed to read it, and the metadata hop limit must be 2. From account 1, take <code>DISCOVERY_PUBLIC_IP</code>. From account 3, take <code>RECORD_PUBLIC_IP</code>. The queues are looked up by name with account 4’s key. You do not create them. <code>APP_REKOGNITION_MODE</code> is already <code>aws</code> in <code>deploy/account-5.yml</code>, so label detection runs with that key.</p>
+<p><code>PUBLIC_IP</code> is <code>32.236.159.134</code>. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>APP_AWS_BUCKET</code> is <code>shield-claim-images</code>. Store account 4’s <code>shield-lab</code> key in a secret named <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role must be allowed to read it, and the metadata hop limit must be 2. The queues are looked up by name with that key. You do not create them. <code>APP_REKOGNITION_MODE</code> is already <code>aws</code> in <code>deploy/account-5.yml</code>.</p>
 <pre>cp deploy/env/account-5.env.example deploy/env/account-5.env
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
@@ -641,10 +641,10 @@ docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d
     <tr><td>Account 4</td><td><code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key <code>AKIAQD6OEKG73CQUEFBJ</code></td><td>All accounts</td></tr>
     <tr><td>Account 4</td><td>SNS topic ARN and EC2 public IP <code>16.176.44.41</code></td><td>Account 1</td></tr>
     <tr><td>Account 4</td><td>Bucket name</td><td>Account 5</td></tr>
-    <tr><td>Account 1</td><td>EC2 public IP, used as <code>DISCOVERY_PUBLIC_IP</code></td><td>Accounts 2, 3, 4, and 5</td></tr>
-    <tr><td>Account 2</td><td>EC2 public IP, used as <code>POLICY_PUBLIC_IP</code></td><td>Accounts 1 and 4</td></tr>
-    <tr><td>Account 3</td><td>EC2 public IP, used as <code>RECORD_PUBLIC_IP</code></td><td>Accounts 1, 4, and 5</td></tr>
-    <tr><td>Account 5</td><td>EC2 public IP</td><td>Accounts 1 and 3</td></tr>
+    <tr><td>Account 1, Thasneem</td><td>EC2 public IP <code>3.104.193.200</code>, used as <code>DISCOVERY_PUBLIC_IP</code></td><td>Accounts 2, 3, 4, and 5</td></tr>
+    <tr><td>Account 2, Ashan</td><td>EC2 public IP <code>52.63.44.214</code>, used as <code>POLICY_PUBLIC_IP</code></td><td>Accounts 1 and 4</td></tr>
+    <tr><td>Account 3, Fazna</td><td>EC2 public IP <code>54.253.6.39</code>, used as <code>RECORD_PUBLIC_IP</code></td><td>Accounts 1, 4, and 5</td></tr>
+    <tr><td>Account 5, Zazna</td><td>EC2 public IP <code>32.236.159.134</code></td><td>Accounts 1 and 3</td></tr>
   </tbody>
 </table>
 </section>

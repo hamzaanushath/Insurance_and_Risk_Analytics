@@ -102,12 +102,7 @@ Only the gateway calls intake. Assessment reads the queue, so it does not need p
 cp deploy/env/account-4.env.example deploy/env/account-4.env
 ```
 
-- `PUBLIC_IP` is this instance's public IPv4 address.
-- `DISCOVERY_PUBLIC_IP` comes from account 1.
-- `POLICY_PUBLIC_IP` comes from account 2.
-- `RECORD_PUBLIC_IP` comes from account 3.
-- `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. `AWS_REGION` is `ap-southeast-2`.
-- `APP_AWS_BUCKET` is the bucket name, if you could not use `shield-claim-images`.
+The example file already contains this account's values. `PUBLIC_IP` is `16.176.44.41`. `DISCOVERY_PUBLIC_IP` is `3.104.193.200`. `POLICY_PUBLIC_IP` is `52.63.44.214`. `RECORD_PUBLIC_IP` is `54.253.6.39`. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. `AWS_REGION` is `ap-southeast-2`. `APP_AWS_BUCKET` is `shield-claim-images`.
 
 Wait until `DISCOVERY_PUBLIC_IP`, `POLICY_PUBLIC_IP`, and `RECORD_PUBLIC_IP` are real before starting the container.
 
