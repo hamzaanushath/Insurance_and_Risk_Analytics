@@ -1,3 +1,11 @@
+spring:
+  config:
+    import: "aws-secretsmanager:${APP_AWS_CREDENTIALS_SECRET:app_aws_credentials}"
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION}
+
 eureka:
   instance:
     prefer-ip-address: true

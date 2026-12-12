@@ -44,7 +44,17 @@ In Secrets Manager, in `ap-southeast-2`, create a secret named `notification_db_
 {"username":"shield","password":"<the RDS master password>"}
 ```
 
-Attach an IAM role to this EC2 instance that allows `secretsmanager:GetSecretValue` on that secret. Set the metadata hop limit to 2 so the container can use the role. The account 4 key stays in the container for SNS only. It cannot read this secret.
+Attach an IAM role to this EC2 instance that allows `secretsmanager:GetSecretValue` on that secret and on `app_aws_credentials`. Set the metadata hop limit to 2 so the container can use the role.
+
+## Secret `app_aws_credentials`
+
+In the same region, create a second secret named `app_aws_credentials`. The values are account 4's `shield-lab` key. Use these key names:
+
+```json
+{"APP_AWS_ACCESS_KEY":"<shield-lab access key id>","APP_AWS_SECRET_KEY":"<shield-lab secret>"}
+```
+
+The instance role reads this secret. The key is not written in the env file. Account 4's key cannot call Secrets Manager in this account.
 
 ## Values you collect
 
@@ -70,7 +80,7 @@ Set `NOTIFICATION_DB_URL` to this account's RDS endpoint:
 jdbc:postgresql://<shield-notify-endpoint>:5432/notificationdb?sslmode=require
 ```
 
-`NOTIFICATION_DB_SECRET` is `notification_db_credentials`. `AWS_REGION` is `ap-southeast-2`. Set `RECORD_PUBLIC_IP` to account 3's EC2 public IP. Set `APP_AWS_ACCESS_KEY`, `APP_AWS_SECRET_KEY`, and `SNS_TOPIC_ARN` from account 4.
+`NOTIFICATION_DB_SECRET` is `notification_db_credentials`. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. `AWS_REGION` is `ap-southeast-2`. Set `RECORD_PUBLIC_IP` to account 3's EC2 public IP. Set `SNS_TOPIC_ARN` from account 4.
 
 ## Start
 

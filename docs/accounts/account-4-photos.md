@@ -44,7 +44,15 @@ IAM, Users, Create user `shield-lab`. Attach an inline policy whose JSON is `dep
 
 This key is allowed to pull and push the images, read and write `s3://shield-claim-images/claims/*`, use the three queues, publish to the topic, and call `rekognition:DetectLabels`.
 
-Send the key id and the secret to accounts 1 and 5. They put them in `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY`. Send the same key to accounts 2 and 3 as well, but only so they can `docker login`. Their containers do not receive it.
+Send the key id and the secret to accounts 1 and 5. Each of those accounts stores the two values in its own Secrets Manager secret `app_aws_credentials`. Send the same key to accounts 2 and 3 as well, but only so they can `docker login`. Their containers do not receive it.
+
+On this account, create the same secret for the intake container:
+
+```json
+{"APP_AWS_ACCESS_KEY":"<shield-lab access key id>","APP_AWS_SECRET_KEY":"<shield-lab secret>"}
+```
+
+Attach an instance role that can call `secretsmanager:GetSecretValue` on `app_aws_credentials`, and set the metadata hop limit to 2.
 
 ## 3. Bucket
 
@@ -98,7 +106,7 @@ cp deploy/env/account-4.env.example deploy/env/account-4.env
 - `DISCOVERY_PUBLIC_IP` comes from account 1.
 - `POLICY_PUBLIC_IP` comes from account 2.
 - `RECORD_PUBLIC_IP` comes from account 3.
-- `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY` are the `shield-lab` key.
+- `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. `AWS_REGION` is `ap-southeast-2`.
 - `APP_AWS_BUCKET` is the bucket name, if you could not use `shield-claim-images`.
 
 Wait until `DISCOVERY_PUBLIC_IP`, `POLICY_PUBLIC_IP`, and `RECORD_PUBLIC_IP` are real before starting the container.
@@ -126,5 +134,5 @@ curl -F policyNumber=SM-10001 -F photo=@photo.jpg http://<account-1-public-ip>:8
 |---|---|
 | All accounts | `ECR_REGISTRY`, region, and the `shield-lab` access key |
 | Account 1 | the SNS topic ARN |
-| Account 5 | the bucket name, and the key again so status and assessment can set `APP_AWS_ACCESS_KEY` |
+| Account 5 | the bucket name, and the key again so status and assessment can store it in `app_aws_credentials` |
 | Account 1 | your EC2 public IP, so it can open port 8081 |

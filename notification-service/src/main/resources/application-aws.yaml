@@ -1,6 +1,8 @@
 spring:
   config:
-    import: "aws-secretsmanager:${NOTIFICATION_DB_SECRET:notification_db_credentials}"
+    import:
+      - "aws-secretsmanager:${NOTIFICATION_DB_SECRET:notification_db_credentials}"
+      - "aws-secretsmanager:${APP_AWS_CREDENTIALS_SECRET:app_aws_credentials}"
   cloud:
     aws:
       region:
