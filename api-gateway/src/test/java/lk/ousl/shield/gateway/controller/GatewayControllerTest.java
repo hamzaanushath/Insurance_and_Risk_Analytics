@@ -21,6 +21,16 @@ class GatewayControllerTest {
     private ServiceDirectory directory;
 
     @Test
+    void listsThePublicRoutes() throws Exception {
+        var mockMvc = MockMvcBuilders.standaloneSetup(new GatewayController(new RouteIndex(), directory)).build();
+
+        mockMvc.perform(get("/api/gateway/routes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1]").value("GET /api/claims -> claims-status-service"))
+                .andExpect(jsonPath("$[4]").value("GET /api/policies -> policy-service"));
+    }
+
+    @Test
     void listsDiscoveredInstances() throws Exception {
         when(directory.instances("claims-intake-service")).thenReturn(List.of("http://10.0.0.8:8081"));
         var mockMvc = MockMvcBuilders.standaloneSetup(new GatewayController(new RouteIndex(), directory)).build();

@@ -1,6 +1,7 @@
 package lk.ousl.shield.gateway.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
@@ -17,5 +18,11 @@ class RouteIndexTest {
         assertThat(routes.serviceFor("GET", "/api/policies")).isEqualTo("policy-service");
         assertThat(routes.serviceFor("GET", "/api/policies/SM-10001")).isEqualTo("policy-service");
         assertThat(routes.serviceFor("POST", "/api/policies")).isEqualTo("policy-service");
+    }
+
+    @Test
+    void unknownPathIsRejected() {
+        assertThatThrownBy(() -> routes.serviceFor("DELETE", "/api/claims"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
