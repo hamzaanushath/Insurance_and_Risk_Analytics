@@ -22,7 +22,7 @@
       color: #6A6258;
     }
     @bottom-left {
-      content: "Five-account lab setup  ·  11 December 2026";
+      content: "Five-account lab setup  ·  12 December 2026";
       font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
       font-size: 8pt;
       color: #6A6258;
@@ -305,7 +305,7 @@
     </div>
     <div>
       <span class="label">Date</span>
-      <span class="value">11 December 2026</span>
+      <span class="value">12 December 2026</span>
     </div>
   </div>
 </section>
@@ -406,16 +406,16 @@ aws ecr get-login-password --region ap-southeast-2 \
 </table>
 
 <h2>Security group <code>shield-front</code></h2>
-<p>Create this group and attach it to the instance. Add each <code>8761</code> rule when that account tells you its public IP. Outbound traffic stays at the default “all”.</p>
+<p>Create this group and attach it to the instance. The four <code>8761</code> sources are the other accounts’ EC2 addresses. Outbound traffic stays at the default “all”.</p>
 <table>
   <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
+    <tr><td>SSH</td><td>22</td><td>Thasneem’s laptop public IP, as <code>/32</code></td></tr>
     <tr><td>Custom TCP</td><td>8080</td><td><code>0.0.0.0/0</code></td></tr>
-    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 2, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 3, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8761</td><td><code>16.176.44.41/32</code> (account 4)</td></tr>
-    <tr><td>Custom TCP</td><td>8761</td><td>Public IP of account 5, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Account 2, Ashan, <code>52.63.44.214/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Account 3, Fazna, <code>54.253.6.39/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Account 4, Anushath, <code>16.176.44.41/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8761</td><td>Account 5, Zazna, <code>32.236.159.134/32</code></td></tr>
   </tbody>
 </table>
 
@@ -453,7 +453,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 <section class="account follow">
 <p class="kicker">Account 2</p>
 <h1>Policy</h1>
-<p>You run <code>policy-service</code> on port 8082 and you create the only database it uses, <code>policydb</code>. You do not create a bucket, a queue, or a topic. Complete the shared host setup after account 4 has pushed the images. The access key is used only for <code>docker login</code>. It is not placed in the policy container.</p>
+<p>You run <code>policy-service</code> on port 8082 and you create the only database it uses, <code>policydb</code>. You do not create a bucket, a queue, or a topic. Complete the shared host setup after account 4 has pushed the images. The access key is used only for <code>docker login</code>. It is not placed in the policy container. The database username and password come from Secrets Manager.</p>
 
 <h2>RDS <code>shield-policy</code></h2>
 <p>Create the database in the same region as the EC2 instance. Leave Multi-AZ off. Storage can stay at 20 GiB.</p>
@@ -463,21 +463,23 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
   <li>Public access: Yes. VPC security group: create <code>shield-policy-db</code>.</li>
 </ol>
 <p>On <code>shield-policy-db</code>, allow PostgreSQL port 5432 only from this account’s EC2 security group. The database does not accept connections from the other accounts.</p>
+<h2>Secret <code>policy_db_credentials</code></h2>
+<p>In Secrets Manager, same region, create a secret named <code>policy_db_credentials</code> with the JSON keys <code>username</code> and <code>password</code>. <code>username</code> is <code>shield</code>. <code>password</code> is the RDS master password. Attach an instance role that can call <code>secretsmanager:GetSecretValue</code> on that secret, and set the instance metadata hop limit to 2 so the container can use the role.</p>
 
 <h2>Security group <code>shield-policy</code></h2>
 <p>Attach this group to the EC2 instance. Account 1’s gateway reads a policy. Account 4’s intake checks the policy before it stores a photo.</p>
 <table>
   <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
-    <tr><td>Custom TCP</td><td>8082</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8082</td><td><code>16.176.44.41/32</code> (account 4)</td></tr>
+    <tr><td>SSH</td><td>22</td><td>Ashan’s laptop public IP, as <code>/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8082</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8082</td><td>Account 4, Anushath, <code>16.176.44.41/32</code></td></tr>
   </tbody>
 </table>
 
 <h2>Environment and start</h2>
 <pre>cp deploy/env/account-2.env.example deploy/env/account-2.env</pre>
-<p><code>PUBLIC_IP</code> is this instance’s public IPv4 address. <code>DISCOVERY_PUBLIC_IP</code> comes from account 1. <code>ECR_REGISTRY</code> and <code>AWS_REGION</code> come from account 4. <code>DB_USERNAME</code> is <code>shield</code>.</p>
+<p><code>PUBLIC_IP</code> is this instance’s public IPv4 address. <code>DISCOVERY_PUBLIC_IP</code> comes from account 1. <code>ECR_REGISTRY</code> comes from account 4. <code>AWS_REGION</code> is <code>ap-southeast-2</code>. <code>POLICY_DB_SECRET</code> is <code>policy_db_credentials</code>.</p>
 <pre>jdbc:postgresql://&lt;rds-endpoint&gt;:5432/policydb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
 docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d</pre>
@@ -505,10 +507,10 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 <table>
   <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
-    <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
-    <tr><td>Custom TCP</td><td>8083</td><td><code>16.176.44.41/32</code> (account 4)</td></tr>
-    <tr><td>Custom TCP</td><td>8083</td><td>Public IP of account 5, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>SSH</td><td>22</td><td>Fazna’s laptop public IP, as <code>/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td>Account 4, Anushath, <code>16.176.44.41/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8083</td><td>Account 5, Zazna, <code>32.236.159.134/32</code></td></tr>
   </tbody>
 </table>
 
@@ -578,8 +580,8 @@ aws sns create-topic --name shield-claim-notifications</pre>
 <table>
   <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
-    <tr><td>Custom TCP</td><td>8081</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>SSH</td><td>22</td><td>Anushath’s laptop public IP, as <code>/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8081</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code></td></tr>
   </tbody>
 </table>
 
@@ -611,8 +613,8 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 <table>
   <thead><tr><th>Type</th><th>Port</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>SSH</td><td>22</td><td>Your own IP</td></tr>
-    <tr><td>Custom TCP</td><td>8084</td><td>Public IP of account 1, as <code>x.x.x.x/32</code></td></tr>
+    <tr><td>SSH</td><td>22</td><td>Zazna’s laptop public IP, as <code>/32</code></td></tr>
+    <tr><td>Custom TCP</td><td>8084</td><td>Account 1, Thasneem, <code>3.104.193.200/32</code></td></tr>
   </tbody>
 </table>
 

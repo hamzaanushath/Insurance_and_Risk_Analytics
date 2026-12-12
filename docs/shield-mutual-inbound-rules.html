@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Inbound ports</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm 14mm 14mm;
+    @top-left {
+      content: "Shield Mutual Insurance  ·  EEI6369";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.04em;
+      color: #6A6258;
+    }
+    @top-right {
+      content: "SM-CLAIMS-AWS-006";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.06em;
+      color: #6A6258;
+    }
+    @bottom-left {
+      content: "Inbound rules  ·  12 December 2026";
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 8pt;
+      color: #6A6258;
+    }
+  }
+  @page :first {
+    margin: 0;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1C2430;
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.42;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  h1, h2, h3, table, .kicker, .cover {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  h1 {
+    font-size: 18pt;
+    font-weight: 600;
+    color: #0E1C2F;
+    margin: 0 0 6pt;
+    line-height: 1.15;
+    break-after: avoid;
+  }
+  h2 {
+    font-size: 12.5pt;
+    font-weight: 600;
+    color: #16324A;
+    margin: 12pt 0 4pt;
+    break-after: avoid;
+  }
+  p { margin: 0 0 7pt; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.5pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 10pt;
+    font-size: 8pt;
+    line-height: 1.28;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th {
+    text-align: left;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    font-weight: 600;
+    padding: 5pt 6pt;
+    vertical-align: bottom;
+  }
+  td {
+    padding: 4pt 6pt;
+    vertical-align: top;
+    border-bottom: 0.6pt solid #E6E0D6;
+  }
+  tbody tr:nth-child(even) td { background: #F7F4EF; }
+  .cover {
+    height: 100vh;
+    min-height: 297mm;
+    background: #0E1C2F;
+    color: #F4F0E8;
+    padding: 26mm 20mm 18mm;
+    break-after: page;
+    position: relative;
+  }
+  .eyebrow {
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #C4A36A;
+    margin: 0 0 28mm;
+    font-weight: 600;
+  }
+  .cover h1 {
+    font-size: 32pt;
+    line-height: 1.08;
+    color: #F7F3EC;
+    max-width: 160mm;
+  }
+  .cover-rule { width: 42mm; height: 2px; background: #C4A36A; margin: 16pt 0; }
+  .cover .subtitle {
+    margin: 0;
+    max-width: 150mm;
+    font-size: 13pt;
+    color: #D9D0C3;
+  }
+  .cover-foot {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    bottom: 16mm;
+    border-top: 1px solid rgba(196, 163, 106, 0.45);
+    padding-top: 12pt;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 8pt 16pt;
+  }
+  .cover-foot .label {
+    display: block;
+    font-size: 7.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #C4A36A;
+    margin-bottom: 2pt;
+  }
+  .cover-foot .value { font-size: 10pt; color: #F4F0E8; }
+  .kicker {
+    font-size: 8pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 600;
+    margin: 0 0 2pt;
+  }
+  .callout {
+    background: #F7F4EF;
+    border-left: 3px solid #C4A36A;
+    padding: 7pt 11pt 2pt;
+    margin: 6pt 0 10pt;
+    break-inside: avoid;
+  }
+  .callout .label {
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8C7044;
+    font-weight: 650;
+    margin: 0 0 2pt;
+  }
+  ul.clean { margin: 2pt 0 8pt 16pt; padding: 0; }
+  ul.clean li { margin: 0 0 3pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="eyebrow">EEI6369 Cloud Computing</p>
+  <h1>Inbound ports for the five accounts</h1>
+  <div class="cover-rule"></div>
+  <p class="subtitle">Which public address may open which port. Every other inbound rule comes off.</p>
+  <div class="cover-foot">
+    <div><span class="label">System</span><span class="value">Shield Mutual</span></div>
+    <div><span class="label">Document</span><span class="value">SM-CLAIMS-AWS-006</span></div>
+    <div><span class="label">Date</span><span class="value">12 December 2026</span></div>
+  </div>
+</section>
+
+<p class="kicker">How to tighten</p>
+<h1>Replace the open rule</h1>
+<p>An inbound rule of All traffic from <code>0.0.0.0/0</code> lets any address reach every port on the instance, including SSH and the databases. Delete that rule on every EC2 security group and every RDS security group. Then add only the rows in this document. In the console, Type is Custom TCP, the port is the number in the Port column, and the source is the address with <code>/32</code>.</p>
+<p>Port 8080 on account 1 is the only rule that stays <code>0.0.0.0/0</code>. Outbound can stay “all traffic”, because the containers must still reach ECR, S3, SQS, SNS, and RDS.</p>
+
+<h2>The five hosts</h2>
+<table>
+  <thead><tr><th>Account</th><th>Name</th><th>EC2 public IP</th><th>Security group</th><th>Open ports</th></tr></thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td><code>shield-front</code></td><td>22, 8080, 8761</td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td><code>52.63.44.214</code></td><td><code>shield-policy</code></td><td>22, 8082</td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td><code>54.253.6.39</code></td><td><code>shield-record</code></td><td>22, 8083</td></tr>
+    <tr><td>Account 4</td><td>Anushath</td><td><code>16.176.44.41</code></td><td><code>shield-intake</code></td><td>22, 8081</td></tr>
+    <tr><td>Account 5</td><td>Zazna</td><td><code>32.236.159.134</code></td><td><code>shield-workers</code></td><td>22, 8084</td></tr>
+  </tbody>
+</table>
+
+<h2>Every inbound rule</h2>
+<p>Each row is one rule. The host is the instance that owns the security group. The source is the only address allowed to open that port.</p>
+<table>
+  <thead>
+    <tr><th>Host account</th><th>Name</th><th>Host IP</th><th>Port</th><th>Source account</th><th>Name</th><th>Source to type</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>8080</td><td>Marker browser</td><td>—</td><td><code>0.0.0.0/0</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>8761</td><td>Account 2</td><td>Ashan</td><td><code>52.63.44.214/32</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>8761</td><td>Account 3</td><td>Fazna</td><td><code>54.253.6.39/32</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>8761</td><td>Account 4</td><td>Anushath</td><td><code>16.176.44.41/32</code></td></tr>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>8761</td><td>Account 5</td><td>Zazna</td><td><code>32.236.159.134/32</code></td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td><code>52.63.44.214</code></td><td>8082</td><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200/32</code></td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td><code>52.63.44.214</code></td><td>8082</td><td>Account 4</td><td>Anushath</td><td><code>16.176.44.41/32</code></td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td><code>54.253.6.39</code></td><td>8083</td><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200/32</code></td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td><code>54.253.6.39</code></td><td>8083</td><td>Account 4</td><td>Anushath</td><td><code>16.176.44.41/32</code></td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td><code>54.253.6.39</code></td><td>8083</td><td>Account 5</td><td>Zazna</td><td><code>32.236.159.134/32</code></td></tr>
+    <tr><td>Account 4</td><td>Anushath</td><td><code>16.176.44.41</code></td><td>8081</td><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200/32</code></td></tr>
+    <tr><td>Account 5</td><td>Zazna</td><td><code>32.236.159.134</code></td><td>8084</td><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>SSH, one rule on each host</h2>
+<p>Port 22 is the person’s own laptop, not another account’s EC2 address. In the console, choose My IP, or type that laptop’s public address with <code>/32</code>.</p>
+<table>
+  <thead><tr><th>Host account</th><th>Name</th><th>Host IP</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>22</td><td>Thasneem’s laptop public IP <code>/32</code></td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td><code>52.63.44.214</code></td><td>22</td><td>Ashan’s laptop public IP <code>/32</code></td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td><code>54.253.6.39</code></td><td>22</td><td>Fazna’s laptop public IP <code>/32</code></td></tr>
+    <tr><td>Account 4</td><td>Anushath</td><td><code>16.176.44.41</code></td><td>22</td><td>Anushath’s laptop public IP <code>/32</code></td></tr>
+    <tr><td>Account 5</td><td>Zazna</td><td><code>32.236.159.134</code></td><td>22</td><td>Zazna’s laptop public IP <code>/32</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Databases</h2>
+<p>Port 5432 uses the EC2 security group in the same account. It is not an IP, and it is never <code>0.0.0.0/0</code>.</p>
+<table>
+  <thead><tr><th>Account</th><th>Name</th><th>Database</th><th>Port</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>shield-notify</code></td><td>5432</td><td>Security group <code>shield-front</code></td></tr>
+    <tr><td>Account 2</td><td>Ashan</td><td><code>shield-policy</code></td><td>5432</td><td>Security group <code>shield-policy</code></td></tr>
+    <tr><td>Account 3</td><td>Fazna</td><td><code>shield-record</code></td><td>5432</td><td>Security group <code>shield-record</code></td></tr>
+  </tbody>
+</table>
+<p>Accounts 4 and 5 have no database. Account 4 is Anushath, <code>16.176.44.41</code>. Account 5 is Zazna, <code>32.236.159.134</code>.</p>
+
+<h2>Ports with no inbound rule</h2>
+<table>
+  <thead><tr><th>Account</th><th>Name</th><th>Host IP</th><th>Port</th><th>Service</th></tr></thead>
+  <tbody>
+    <tr><td>Account 1</td><td>Thasneem</td><td><code>3.104.193.200</code></td><td>8086</td><td>notification-service</td></tr>
+    <tr><td>Account 5</td><td>Zazna</td><td><code>32.236.159.134</code></td><td>8085</td><td>damage-assessment-service</td></tr>
+  </tbody>
+</table>
+<div class="callout">
+  <p class="label">After the change</p>
+  <p>From a phone network, <code>http://3.104.193.200:8080</code> still answers. That is Account 1, Thasneem. The same phone must not reach port 22, 5432, 8081, 8082, 8083, 8084, 8085, 8086, or 8761 on any of the five addresses.</p>
+</div>
+
+</body>
+</html>

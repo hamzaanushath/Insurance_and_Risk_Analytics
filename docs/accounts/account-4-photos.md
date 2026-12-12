@@ -83,8 +83,8 @@ The intake queue receives the new claim. After three failed reads, SQS moves the
 
 | Type | Port | Source |
 |---|---|---|
-| SSH | 22 | Your own IP |
-| Custom TCP | 8081 | Public IP of account 1, as `x.x.x.x/32` |
+| SSH | 22 | Anushath’s laptop public IP, as `/32` |
+| Custom TCP | 8081 | Account 1, Thasneem, `3.104.193.200/32` |
 
 Only the gateway calls intake. Assessment reads the queue, so it does not need port 8081.
 

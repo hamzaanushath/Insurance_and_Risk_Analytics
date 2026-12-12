@@ -22,10 +22,10 @@ On `shield-record-db`, allow PostgreSQL port 5432 only from this account's EC2 s
 
 | Type | Port | Source |
 |---|---|---|
-| SSH | 22 | Your own IP |
-| Custom TCP | 8083 | Public IP of account 1, as `x.x.x.x/32` |
-| Custom TCP | 8083 | Public IP of account 4, as `x.x.x.x/32` |
-| Custom TCP | 8083 | Public IP of account 5, as `x.x.x.x/32` |
+| SSH | 22 | Fazna’s laptop public IP, as `/32` |
+| Custom TCP | 8083 | Account 1, Thasneem, `3.104.193.200/32` |
+| Custom TCP | 8083 | Account 4, Anushath, `16.176.44.41/32` |
+| Custom TCP | 8083 | Account 5, Zazna, `32.236.159.134/32` |
 
 Account 1's notification service, account 4's intake, and account 5's assessment and status all call this port. The gateway does not.
 

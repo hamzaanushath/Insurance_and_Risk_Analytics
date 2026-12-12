@@ -13,8 +13,8 @@ Do the [shared EC2 and Docker setup](README.md) after account 4 has pushed the i
 
 | Type | Port | Source |
 |---|---|---|
-| SSH | 22 | Your own IP |
-| Custom TCP | 8084 | Public IP of account 1, as `x.x.x.x/32` |
+| SSH | 22 | Zazna’s laptop public IP, as `/32` |
+| Custom TCP | 8084 | Account 1, Thasneem, `3.104.193.200/32` |
 
 Do not open 8085. Assessment makes only outbound calls. Outbound traffic stays at the default "all", which covers S3, SQS, Rekognition, Eureka, and the record service.
 
