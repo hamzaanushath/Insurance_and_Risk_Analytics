@@ -36,6 +36,16 @@ Create the database in `ap-southeast-2`, in the same VPC as the EC2 instance. Le
 
 On `shield-notify-db`, allow PostgreSQL port 5432 only from this account's EC2 security group `shield-front`. The other accounts do not connect to this database.
 
+## Secret `notification_db_credentials`
+
+In Secrets Manager, in `ap-southeast-2`, create a secret named `notification_db_credentials`. Choose "Other type of secret" and use these key names:
+
+```json
+{"username":"shield","password":"<the RDS master password>"}
+```
+
+Attach an IAM role to this EC2 instance that allows `secretsmanager:GetSecretValue` on that secret. Set the metadata hop limit to 2 so the container can use the role. The account 4 key stays in the container for SNS only. It cannot read this secret.
+
 ## Values you collect
 
 From account 4:
@@ -60,11 +70,11 @@ Set `NOTIFICATION_DB_URL` to this account's RDS endpoint:
 jdbc:postgresql://<shield-notify-endpoint>:5432/notificationdb?sslmode=require
 ```
 
-`DB_USERNAME` is `shield`. `DB_PASSWORD` is the master password you chose. Set `RECORD_PUBLIC_IP` to account 3's EC2 public IP. Set `APP_AWS_ACCESS_KEY`, `APP_AWS_SECRET_KEY`, and `SNS_TOPIC_ARN` from account 4.
+`NOTIFICATION_DB_SECRET` is `notification_db_credentials`. `AWS_REGION` is `ap-southeast-2`. Set `RECORD_PUBLIC_IP` to account 3's EC2 public IP. Set `APP_AWS_ACCESS_KEY`, `APP_AWS_SECRET_KEY`, and `SNS_TOPIC_ARN` from account 4.
 
 ## Start
 
-Discovery and the gateway can start before the database URL is known. Notification fails its database connection until `NOTIFICATION_DB_URL` is real, so fill that in before the last command.
+Discovery and the gateway can start before the database URL is known. Notification fails until `NOTIFICATION_DB_URL` is real and the secret `notification_db_credentials` exists, so fill those in before the last command.
 
 ```bash
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull

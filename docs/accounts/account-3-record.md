@@ -18,6 +18,16 @@ In the same region as the EC2 instance:
 
 On `shield-record-db`, allow PostgreSQL port 5432 only from this account's EC2 security group. The other accounts do not connect to this database.
 
+## Secret `claims_db_credentials`
+
+In Secrets Manager, in the same region as the EC2 instance, create a secret named `claims_db_credentials`. Choose "Other type of secret" and use these key names:
+
+```json
+{"username":"shield","password":"<the RDS master password>"}
+```
+
+Attach an IAM role to this EC2 instance that allows `secretsmanager:GetSecretValue` on that secret. Set the metadata hop limit to 2 so the container can use the role. Account 4's `shield-lab` key cannot read a secret in this account.
+
 ## Security group `shield-record` on the EC2 instance
 
 | Type | Port | Source |
@@ -38,7 +48,8 @@ cp deploy/env/account-3.env.example deploy/env/account-3.env
 - `PUBLIC_IP` is this instance's public IPv4 address.
 - `DISCOVERY_PUBLIC_IP` comes from account 1.
 - `CLAIMS_DB_URL` is `jdbc:postgresql://<rds-endpoint>:5432/claimsdb?sslmode=require`.
-- `DB_USERNAME` is `shield`. `DB_PASSWORD` is the master password.
+- `CLAIMS_DB_SECRET` is `claims_db_credentials`.
+- `AWS_REGION` is `ap-southeast-2`. The secret client uses this region.
 
 The container uses `claimsdb` only.
 
