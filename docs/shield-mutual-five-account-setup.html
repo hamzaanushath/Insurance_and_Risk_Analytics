@@ -428,7 +428,7 @@ aws ecr get-login-password --region ap-southeast-2 \
 </ol>
 <p>The other accounts do not connect to this database.</p>
 <h2>Secret <code>notification_db_credentials</code></h2>
-<p>In Secrets Manager, same region, create a secret named <code>notification_db_credentials</code> with the JSON keys <code>username</code> and <code>password</code>. <code>username</code> is <code>shield</code>. <code>password</code> is the RDS master password. Attach an instance role that can call <code>secretsmanager:GetSecretValue</code> on that secret, and set the instance metadata hop limit to 2 so the container can use the role. The account 4 key stays in the container for SNS only.</p>
+<p>In Secrets Manager, same region, create a secret named <code>notification_db_credentials</code> with the JSON keys <code>username</code> and <code>password</code>. <code>username</code> is <code>shield</code>. <code>password</code> is the RDS master password. Create a second secret named <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>, using account 4’s <code>shield-lab</code> key. Attach an instance role that can call <code>secretsmanager:GetSecretValue</code> on both secrets, and set the instance metadata hop limit to 2 so the container can use the role.</p>
 
 <h2>Values you collect</h2>
 <p>From account 4: registry <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, the <code>shield-lab</code> access key id and secret, and the SNS topic ARN. The estimated queue is named <code>shield-claims-estimated</code> in account 4. Account 4’s host address, for the Eureka rule above, is <code>16.176.44.41</code>. From your own EC2 console, copy the public IPv4 address. That value is <code>PUBLIC_IP</code>. From account 3, take only the EC2 public IP.</p>
@@ -437,7 +437,7 @@ aws ecr get-login-password --region ap-southeast-2 \
 <pre>cp deploy/env/account-1.env.example deploy/env/account-1.env</pre>
 <p>Set <code>NOTIFICATION_DB_URL</code> to this account’s RDS endpoint. <code>NOTIFICATION_DB_SECRET</code> is <code>notification_db_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>.</p>
 <pre>jdbc:postgresql://&lt;shield-notify-endpoint&gt;:5432/notificationdb?sslmode=require</pre>
-<p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>APP_AWS_ACCESS_KEY</code>, <code>APP_AWS_SECRET_KEY</code>, and <code>SNS_TOPIC_ARN</code> from account 4. Discovery and the gateway can start before the database exists.</p>
+<p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>SNS_TOPIC_ARN</code> from account 4. <code>APP_AWS_CREDENTIALS_SECRET</code> is <code>app_aws_credentials</code>. Discovery and the gateway can start before the database exists.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
 <p>Open <code>http://&lt;PUBLIC_IP&gt;:8761</code>. Send <code>PUBLIC_IP</code> to accounts 2, 3, 4, and 5. They use it as <code>DISCOVERY_PUBLIC_IP</code>. After accounts 3 and 4 are up, start notification as well:</p>
@@ -558,7 +558,7 @@ docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d
 <p><code>PUBLIC_IP</code> for this host is <code>16.176.44.41</code>. A <code>t3.micro</code> does not have enough memory to build the images. Pull the images that are already in the registry.</p>
 
 <h2>Access key <code>shield-lab</code></h2>
-<p>The user and its active access key already exist, with <code>AdministratorAccess</code> attached directly. Send the key id and the secret to every account so they can <code>docker login</code>. Accounts 1 and 5 also put the key in <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. Accounts 2 and 3 do not put it in their containers. The key had not been used at the time it was created on 11 December 2026.</p>
+<p>The user and its active access key already exist, with <code>AdministratorAccess</code> attached directly. Send the key id and the secret to every account so they can <code>docker login</code>. Accounts 1, 4, and 5 store that key in a secret named <code>app_aws_credentials</code>. Accounts 2 and 3 do not put it in their containers. The key had not been used at the time it was created on 11 December 2026.</p>
 
 <h2>Bucket</h2>
 <p>S3, Create bucket. Name <code>shield-claim-images</code>, or the group name you chose. Region: the shared region. Block all public access: On. Photos are read with a 15-minute presigned URL, so the bucket stays private. Leave versioning off. The default SSE-S3 encryption is enough.</p>
@@ -597,7 +597,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 <p>You are done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> UP at your public IP, port 8081, and this upload through the gateway returns <code>202</code>:</p>
 <pre>curl -F policyNumber=SM-10001 -F photo=@photo.jpg \
   http://&lt;account-1-public-ip&gt;:8080/api/claims</pre>
-<p>Send <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key to every account. Send the topic ARN and <code>16.176.44.41</code> to account 1. Send the bucket name to account 5.</p>
+<p>On this account, create secret <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role must be allowed to read it, and the metadata hop limit must be 2. Send <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key to every account. Send the topic ARN and <code>16.176.44.41</code> to account 1. Send the bucket name to account 5.</p>
 </section>
 
 <section class="account">
@@ -623,7 +623,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 </table>
 
 <h2>Values, environment, and start</h2>
-<p>From account 4, take <code>ECR_REGISTRY</code>, the region, the <code>shield-lab</code> key, and the bucket name. From account 1, take <code>DISCOVERY_PUBLIC_IP</code>. From account 3, take <code>RECORD_PUBLIC_IP</code>. The queues are looked up by name with account 4’s key. You do not create them. <code>APP_REKOGNITION_MODE</code> is already <code>aws</code> in <code>deploy/account-5.yml</code>, so label detection runs with account 4’s key.</p>
+<p>From account 4, take <code>ECR_REGISTRY</code>, the region, the <code>shield-lab</code> key, and the bucket name. Store the key in a secret named <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role must be allowed to read it, and the metadata hop limit must be 2. From account 1, take <code>DISCOVERY_PUBLIC_IP</code>. From account 3, take <code>RECORD_PUBLIC_IP</code>. The queues are looked up by name with account 4’s key. You do not create them. <code>APP_REKOGNITION_MODE</code> is already <code>aws</code> in <code>deploy/account-5.yml</code>, so label detection runs with that key.</p>
 <pre>cp deploy/env/account-5.env.example deploy/env/account-5.env
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>

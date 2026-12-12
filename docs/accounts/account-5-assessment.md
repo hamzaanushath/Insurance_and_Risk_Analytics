@@ -23,7 +23,7 @@ Do not open 8085. Assessment makes only outbound calls. Outbound traffic stays a
 From account 4:
 
 - `ECR_REGISTRY` and the region
-- the `shield-lab` access key id and secret
+- the `shield-lab` access key id and secret, stored here as secret `app_aws_credentials`
 - the bucket name (`shield-claim-images`, unless the group had to rename it)
 
 From account 1: `DISCOVERY_PUBLIC_IP`.
@@ -38,7 +38,7 @@ The queues are looked up by name with account 4's key: `shield-claims-intake` an
 cp deploy/env/account-5.env.example deploy/env/account-5.env
 ```
 
-`PUBLIC_IP` is this instance's public IPv4 address. `APP_AWS_BUCKET` must be the same name account 4 created. `APP_REKOGNITION_MODE` is already `aws` in `deploy/account-5.yml`, so label detection runs in account 4, which is the account that owns the key.
+`PUBLIC_IP` is this instance's public IPv4 address. `APP_AWS_BUCKET` must be the same name account 4 created. `APP_AWS_CREDENTIALS_SECRET` is `app_aws_credentials`. Create that secret in this account with the JSON keys `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY`, using account 4's `shield-lab` key. Attach an instance role that can call `secretsmanager:GetSecretValue` on it, and set the metadata hop limit to 2. `APP_REKOGNITION_MODE` is already `aws` in `deploy/account-5.yml`, so label detection runs with that key.
 
 ## Start
 

@@ -61,7 +61,7 @@ The lab runs one EC2 instance in each of five accounts. Setup for each account i
 | 4 Photos and queues | `deploy/account-4.yml` | claims-intake-service, plus the bucket, queues, topic, and ECR images |
 | 5 Assessment and status | `deploy/account-5.yml` | damage-assessment-service, claims-status-service |
 
-Account 4 creates the access key in `deploy/iam-lab-keys.json`. Accounts 1 and 5 put that key in `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY`. Leave `APP_AWS_ENDPOINT` empty so the SDK calls real AWS. The `aws` Spring profile publishes `EUREKA_INSTANCE_IP_ADDRESS`, which must be the instance public IP. Copy `deploy/env/account-N.env.example` to `deploy/env/account-N.env` on that host.
+Account 4 creates the access key in `deploy/iam-lab-keys.json`. Accounts 1, 4, and 5 store that key in a Secrets Manager secret named `app_aws_credentials`, with JSON keys `APP_AWS_ACCESS_KEY` and `APP_AWS_SECRET_KEY`. Leave `APP_AWS_ENDPOINT` empty so the SDK calls real AWS. The `aws` Spring profile publishes `EUREKA_INSTANCE_IP_ADDRESS`, which must be the instance public IP. Copy `deploy/env/account-N.env.example` to `deploy/env/account-N.env` on that host.
 
 `docker-compose.aws.yml` remains the single-host layout: one EC2, one RDS instance, and the instance role in `deploy/iam-instance-role.json`. The five-account lab does not use that file.
 
