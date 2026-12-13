@@ -40,6 +40,7 @@ input, select {
   font-weight: 600;
   cursor: pointer;
 }
+button:disabled { opacity: 0.55; cursor: wait; }
 .narrow .primary { width: 100%; margin-top: 16px; }
 .ghost {
   background: transparent;

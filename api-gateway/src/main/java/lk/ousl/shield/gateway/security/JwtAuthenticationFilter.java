@@ -22,7 +22,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
+        if (header != null && header.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length())) {
             try {
                 String userId = jwt.subject(header.substring("Bearer ".length()).trim());
                 var authentication = new UsernamePasswordAuthenticationToken(userId, null, List.of());

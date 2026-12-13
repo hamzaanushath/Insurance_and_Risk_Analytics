@@ -7,6 +7,8 @@
   var hotPolicy = "";
   var hotClaim = "";
   var knownStatus = {};
+  var knownNotices = {};
+  var noticesReady = false;
   var policies = [];
   var claims = [];
   var poll = null;
@@ -34,12 +36,17 @@
     who.textContent = "Signed in as " + (sessionStorage.getItem(nameKey) || "");
     refreshPolicies();
     refreshClaims(false);
+    noticesReady = false;
+    knownNotices = {};
+    primeNotices();
     if (poll) clearInterval(poll);
-    poll = setInterval(function () { refreshClaims(true); }, 2000);
+    poll = setInterval(watchNotices, 3000);
   }
 
   function showLogin() {
     if (poll) clearInterval(poll);
+    noticesReady = false;
+    knownNotices = {};
     token = "";
     sessionStorage.removeItem(tokenKey);
     sessionStorage.removeItem(nameKey);
@@ -126,9 +133,15 @@
     return button;
   }
 
-  function closeDialog() { backdrop.hidden = true; }
+  var holdOpen = false;
 
-  function openDialog(title, node) {
+  function closeDialog() {
+    holdOpen = false;
+    backdrop.hidden = true;
+  }
+
+  function openDialog(title, node, keepOpen) {
+    holdOpen = !!keepOpen;
     dialogTitle.textContent = title;
     dialogBody.replaceChildren(node);
     backdrop.hidden = false;
@@ -161,7 +174,18 @@
       go.type = "button";
       go.className = "primary";
       go.textContent = primaryLabel;
-      go.addEventListener("click", onPrimary);
+      var busy = false;
+      go.addEventListener("click", async function () {
+        if (busy) return;
+        busy = true;
+        go.disabled = true;
+        try {
+          await onPrimary();
+        } finally {
+          busy = false;
+          if (go.isConnected) go.disabled = false;
+        }
+      });
       bar.append(go);
     }
     return bar;
@@ -301,6 +325,33 @@
     openDialog(title, wrap);
   }
 
+  async function primeNotices() {
+    var response = await api("/api/notifications");
+    if (!response.ok) return;
+    var notices = await response.json();
+    notices.forEach(function (notice) { knownNotices[notice.claimId] = true; });
+    noticesReady = true;
+  }
+
+  async function watchNotices() {
+    var response = await api("/api/notifications");
+    if (!response.ok) return;
+    var notices = await response.json();
+    if (!noticesReady) {
+      notices.forEach(function (notice) { knownNotices[notice.claimId] = true; });
+      noticesReady = true;
+      return;
+    }
+    var arrived = false;
+    notices.forEach(function (notice) {
+      if (knownNotices[notice.claimId]) return;
+      knownNotices[notice.claimId] = true;
+      hotClaim = notice.claimId;
+      arrived = true;
+    });
+    if (arrived) await refreshClaims(true);
+  }
+
   async function refreshPolicies() {
     var response = await api("/api/policies");
     if (!response.ok) return;
@@ -368,7 +419,7 @@
       closeDialog();
       await refreshPolicies();
     }));
-    openDialog("Add policy holder", wrap);
+    openDialog("Add policy holder", wrap, true);
     number.input.focus();
   }
 
@@ -418,13 +469,19 @@
       closeDialog();
       await refreshClaims(false);
     }));
-    openDialog("Submit a claim", wrap);
+    openDialog("Submit a claim", wrap, true);
   }
 
+  var signingIn = false;
   document.getElementById("login-form").addEventListener("submit", async function (event) {
     event.preventDefault();
+    if (signingIn) return;
+    signingIn = true;
+    var submit = event.target.querySelector("button");
+    submit.disabled = true;
     var error = document.getElementById("login-error");
     error.hidden = true;
+    try {
     await loadCsrf();
     var headers = { "Content-Type": "application/json" };
     headers[csrfHeader] = csrfToken;
@@ -447,12 +504,16 @@
     sessionStorage.setItem(tokenKey, token);
     sessionStorage.setItem(nameKey, body.fullName);
     showDesk();
+    } finally {
+      signingIn = false;
+      submit.disabled = false;
+    }
   });
 
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     if (!photo.hidden) closePhoto();
-    else if (!backdrop.hidden) closeDialog();
+    else if (!backdrop.hidden && !holdOpen) closeDialog();
   });
   document.getElementById("photo-close").addEventListener("click", closePhoto);
   photo.addEventListener("click", function (event) {
@@ -462,7 +523,7 @@
   document.getElementById("add-policy").addEventListener("click", addPolicy);
   document.getElementById("add-claim").addEventListener("click", addClaim);
   backdrop.addEventListener("click", function (event) {
-    if (event.target === backdrop) closeDialog();
+    if (event.target === backdrop && !holdOpen) closeDialog();
   });
 
   loadCsrf().finally(function () {

@@ -37,6 +37,16 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void acceptsALowerCaseBearerScheme() throws Exception {
+        var request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "bearer " + jwt.issue("Anushath"));
+        FilterChain chain = (req, res) -> assertThat(SecurityContextHolder.getContext().getAuthentication().getName())
+                .isEqualTo("Anushath");
+
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+    }
+
+    @Test
     void ignoresABadTokenAndStillContinues() throws Exception {
         var request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer not-a-token");
