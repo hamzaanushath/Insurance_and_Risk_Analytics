@@ -1,3 +1,16 @@
+spring:
+  config:
+    import: "aws-secretsmanager:${NOTIFICATION_DB_SECRET:notification_db_credentials}"
+  cloud:
+    aws:
+      secretsmanager:
+        enabled: true
+      region:
+        static: ${AWS_REGION}
+  datasource:
+    username: ${username}
+    password: ${password}
+
 eureka:
   instance:
     prefer-ip-address: true

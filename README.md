@@ -31,16 +31,20 @@ Docker Compose starts PostgreSQL, LocalStack (S3, SQS, SNS) and all eight servic
 docker compose up --build
 ```
 
-Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. Register another holder with `POST /api/policies`. A duplicate policy number returns `409`.
+Open `http://localhost:8080` for the desk. Sign in with a user id of `Thasneem`, `Ashan`, `Fazna`, `Anushath`, or `Zazna`, and the password `password`. The same calls from curl need that token. A POST also sends the CSRF cookie from `GET /api/csrf`. Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. A duplicate policy number returns `409`.
 
 ```bash
-curl http://localhost:8080/api/policies
-curl -H 'Content-Type: application/json' \
+CSRF=$(curl -s -c cookies.txt -b cookies.txt http://localhost:8080/api/csrf | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H 'Content-Type: application/json' \
+  -d '{"userId":"Thasneem","password":"password"}' \
+  http://localhost:8080/api/login
+curl -H "Authorization: Bearer <token>" http://localhost:8080/api/policies
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
   -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://localhost:8080/api/policies
-curl -F policyNumber=SM-10003 -F photo=@photo.jpg http://localhost:8080/api/claims
-curl http://localhost:8080/api/claims
-curl http://localhost:8080/api/claims/<claimId>
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer <token>" -F policyNumber=SM-10003 -F photo=@photo.jpg http://localhost:8080/api/claims
+curl -H "Authorization: Bearer <token>" http://localhost:8080/api/claims
+curl -H "Authorization: Bearer <token>" http://localhost:8080/api/claims/<claimId>
 ```
 
 The upload returns `202` with a `claimId`. `GET /api/claims` lists every claim. Poll one claim until `status` is `ESTIMATED` or `NOTIFIED`. A lapsed policy returns `409` and nothing is stored. The full call list is in [docs/Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf).

@@ -1,4 +1,4 @@
 /**
- * The gateway does not own a database. Eureka keeps the registry in memory.
+ * Desk users live in notificationdb. Claim and policy rows stay in their own services.
  */
 package lk.ousl.shield.gateway.repository;

@@ -162,7 +162,12 @@ services:
       APP_INTAKE_URL: http://claims-intake-service:8081
       APP_STATUS_URL: http://claims-status-service:8084
       APP_POLICY_URL: http://policy-service:8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notificationdb
+      SPRING_DATASOURCE_USERNAME: shield
+      SPRING_DATASOURCE_PASSWORD: shield
     depends_on:
+      postgres:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
       claims-intake-service:
