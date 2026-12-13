@@ -80,7 +80,7 @@ class PolicyControllerTest {
         mockMvc.perform(post("/api/policies")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"policyNumber":"SM-10003","holderName":"K. Fernando",
+                                {"holderName":"K. Fernando",
                                  "vehicleRegistration":"WP-CAB-1003","status":"ACTIVE",
                                  "coverLimit":4000000,"deductible":25000}
                                 """))
@@ -99,7 +99,7 @@ class PolicyControllerTest {
         mockMvc.perform(post("/api/policies")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"policyNumber":"SM-10001","holderName":"A. Perera",
+                                {"holderName":"A. Perera",
                                  "vehicleRegistration":"WP-CAB-1001","status":"ACTIVE",
                                  "coverLimit":5000000,"deductible":25000}
                                 """))

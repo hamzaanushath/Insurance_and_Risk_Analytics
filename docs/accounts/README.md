@@ -25,7 +25,7 @@ Images are stored once, in account 4. The other four accounts pull those images 
 
 Open the desk on account 1, port 8080, and sign in. `POST /api/claims` returns `202` with the claim id, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo, the claim number such as `CLM-10001`, and the submitted time at once. The UUID stays off the page. `GET /api/policies` lists every holder. `GET /api/claims` lists every claim, newest submitted time first, then claim id descending. A new row from `GET /api/notifications` reloads that claim until `status` is `NOTIFIED`. Those calls send `Authorization: Bearer`. The five users live in `notificationdb`.
 
-Account 4 builds and pushes the images. Pull `api-gateway` on account 1, `claims-record-service` on account 3, `claims-intake-service` on account 4, and `claims-status-service` on account 5. Leave policy, notification, assessment, and discovery on their current images. No new database, secret, or security group.
+Account 4 builds and pushes the images. Pull `api-gateway` on account 1, `policy-service` on account 2, `claims-record-service` on account 3, `claims-intake-service` on account 4, and `claims-status-service` on account 5. A new holder receives the next policy number, such as `SM-10003`. Leave notification, assessment, and discovery on their current images. No new database, secret, or security group.
 
 ## Every EC2 host
 

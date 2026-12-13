@@ -161,9 +161,9 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:8080/api/policies</pre>
 
 <h3>POST /api/policies</h3>
-<p>Forwards to policy-service. Content type is <code>application/json</code>. A new policy number returns 201 Created and the stored row. The same number again returns 409. A missing field, a policy number longer than 32 characters, or a status other than ACTIVE or LAPSED returns 400.</p>
+<p>Forwards to policy-service. Content type is <code>application/json</code>. The body does not include a policy number. The service assigns the next one, for example <code>SM-10003</code> after the seeded <code>SM-10001</code> and <code>SM-10002</code>, and returns 201 Created with the stored row. The desk shows that number and does not ask the caller to type it. A missing field or a status other than ACTIVE or LAPSED returns 400.</p>
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
-  -d '{"policyNumber":"SM-10003","holderName":"K. Fernando",
+  -d '{"holderName":"K. Fernando",
        "vehicleRegistration":"WP-CAB-1003","status":"ACTIVE",
        "coverLimit":4000000,"deductible":25000}' \
   http://localhost:8080/api/policies</pre>
@@ -236,7 +236,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <h2>Order a UI developer can rely on</h2>
 <ul class="clean">
   <li><code>GET /api/csrf</code>, then <code>POST /api/login</code>. Keep the token. The desk stores it for the rest of the browser session.</li>
-  <li><code>GET /api/policies</code> lists the holders. <code>POST /api/policies</code> registers another and the new row is highlighted. <code>GET /api/policies/{policyNumber}</code> then returns that one row.</li>
+  <li><code>GET /api/policies</code> lists the holders. <code>POST /api/policies</code> assigns the next policy number, such as <code>SM-10003</code>, and the new row is highlighted. <code>GET /api/policies/{policyNumber}</code> then returns that one row.</li>
   <li><code>POST /api/claims</code> returns 202 with the claim id, claim number, submitted time, and imageUrl. The desk closes the dialog and shows that photo, the claim number, and the submitted time. The UUID stays off the page.</li>
   <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. Each row shows the claim number, submitted time, and photo. The UUID stays off the page. The desk loads this once, and again when Refresh is clicked. About every 3 seconds it reads <code>GET /api/notifications</code>. A new notice loads <code>GET /api/claims/{claimId}</code> for that claim only, marks the row gold, and fades the gold after 10 seconds. The row then shows severity, costBand, and a fresh imageUrl.</li>
 </ul>

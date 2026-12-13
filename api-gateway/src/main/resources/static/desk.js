@@ -537,7 +537,9 @@
 
   function addPolicy() {
     var wrap = document.createElement("div");
-    var number = field("policy-number", "Policy number", "SM-10003");
+    var note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "A policy number is assigned when you save.";
     var name = field("holder-name", "Full name", "");
     var vehicle = field("vehicle", "Vehicle", "");
     var cover = field("cover", "Cover limit", "4000000");
@@ -545,14 +547,13 @@
     var error = document.createElement("p");
     error.className = "error";
     error.hidden = true;
-    wrap.append(number.lab, number.input, name.lab, name.input, vehicle.lab, vehicle.input, cover.lab, cover.input, deductible.lab, deductible.input, error);
+    wrap.append(note, name.lab, name.input, vehicle.lab, vehicle.input, cover.lab, cover.input, deductible.lab, deductible.input, error);
     wrap.append(actions("Create", async function () {
       error.hidden = true;
       var response = await api("/api/policies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          policyNumber: number.input.value.trim(),
           holderName: name.input.value.trim(),
           vehicleRegistration: vehicle.input.value.trim(),
           status: "ACTIVE",
@@ -572,7 +573,7 @@
       await refreshPolicies();
     }));
     openDialog("Add policy holder", wrap, true);
-    number.input.focus();
+    name.input.focus();
   }
 
   function addClaim() {

@@ -40,6 +40,8 @@
   </tbody>
 </table>
 <p>Locally the gateway uses <code>jdbc:postgresql://localhost:5433/notificationdb</code>. On account 1 it uses the existing <code>NOTIFICATION_DB_URL</code> and the secret <code>notification_db_credentials</code>. Policy registration stays <code>POST /api/policies</code> on the gateway, and that call requires the bearer token from login.</p>
+<h2>public.policies</h2>
+<p>The policy number stays the primary key in <code>policydb</code>. No new column is added. <code>POST /api/policies</code> does not send a number. The service assigns the next <code>SM-</code> value, for example <code>SM-10003</code> after the seeded <code>SM-10001</code> and <code>SM-10002</code>. Numbers already stored stay as they are. The desk shows that number and does not ask for it.</p>
 <h2>public.claims</h2>
 <p>The primary key stays the UUID. A second column, <code>claim_number</code>, holds the display id, for example <code>CLM-10001</code>. The desk shows that number. The UUID stays on the row and is still the idempotency key, the S3 object name, and the path id. <code>GET /api/records</code> with no status filter returns rows newest <code>submitted_at</code> first, then the UUID descending. The photo URL is not stored. Intake signs one for 15 minutes on the 202, and status signs a fresh one when a claim is read.</p>
 <p>13 December 2026</p>

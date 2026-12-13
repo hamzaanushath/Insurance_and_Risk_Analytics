@@ -22,5 +22,6 @@ class PolicyRepositoryTest {
                 PolicyStatus.ACTIVE, new BigDecimal("5000000"), new BigDecimal("25000")));
 
         assertThat(policies.findById("SM-10001")).isPresent();
+        assertThat(policies.policyNumbers()).containsExactly("SM-10001");
     }
 }

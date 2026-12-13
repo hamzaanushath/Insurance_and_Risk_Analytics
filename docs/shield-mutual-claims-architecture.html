@@ -667,7 +667,7 @@
     <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id, status QUEUED, submitted time, and a 15-minute image URL. Requires the bearer token.</td></tr>
     <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, newest submitted time first, then claim id descending. Each row has status, severity, cost band, submitted time, and a presigned image URL. Requires the bearer token.</td></tr>
     <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>One claim: status, severity, cost band, submitted time, and a presigned image URL. Requires the bearer token.</td></tr>
-    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409. Requires the bearer token.</td></tr>
+    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder and assigns the next policy number, such as SM-10003. Requires the bearer token.</td></tr>
     <tr><td>GET /api/notifications</td><td>api-gateway to notification-service</td><td>Stored notices, newest first. The desk reads this about every 3 seconds.</td></tr>
     <tr><td>GET /api/notifications/{claimId}</td><td>api-gateway to notification-service</td><td>One stored notice. 404 if that claim has not been notified.</td></tr>
     <tr><td>GET /api/policies</td><td>api-gateway to policy-service</td><td>Every policy holder. Requires the bearer token.</td></tr>
@@ -761,7 +761,7 @@
 </table>
 
 <h2>Policy and notification</h2>
-<p>Policy rows live in <code>policydb</code>: policy number, holder name, vehicle registration, status (ACTIVE or LAPSED), cover limit, and deductible. <code>POST /api/policies</code> on the gateway registers a holder. A small seed set is loaded when the table is empty so the upload path can be demonstrated before any holder is created. Desk users live in <code>notificationdb</code>, table <code>users</code>: user id, full name, password hash, last accessed, and created at. The five names are seeded when that table is empty. The typed password is <code>password</code>.</p>
+<p>Policy rows live in <code>policydb</code>: policy number, holder name, vehicle registration, status (ACTIVE or LAPSED), cover limit, and deductible. The policy number is the key. <code>POST /api/policies</code> on the gateway does not send one. The service assigns the next <code>SM-</code> number. A small seed set, <code>SM-10001</code> and <code>SM-10002</code>, is loaded when the table is empty so the upload path can be demonstrated before any holder is created. Desk users live in <code>notificationdb</code>, table <code>users</code>: user id, full name, password hash, last accessed, and created at. The five names are seeded when that table is empty. The typed password is <code>password</code>.</p>
 <p>Notification rows live in <code>notificationdb</code>: notification id, claim id, channel, message, and sent time. The desk does not depend on the SNS delivery itself. It learns the outcome from <code>GET /api/notifications</code>, then reads that one claim.</p>
 
 <h2>Queues</h2>
@@ -796,7 +796,7 @@
 <h1 id="s11"><span class="num">11</span>DevSecOps pipeline</h1>
 <div class="callout">
   <p class="label">Course deliverable 2</p>
-  <p>One GitHub Actions workflow runs on every push to main. A matrix builds the eight services with the same action versions as the course project. The job stops when tests fail, when the Sonar quality gate fails, or when Trivy reports a CRITICAL finding. A vulnerable image is not pushed and is not deployed.</p>
+  <p>One GitHub Actions workflow runs on a push to master or main, on a pull request, and by hand. A matrix builds the eight services with the same action versions as the course project. The job stops when tests fail, when the Sonar quality gate fails, or when Trivy reports a CRITICAL finding. A vulnerable image is not pushed and is not deployed.</p>
 </div>
 <p>The course workflow reports Sonar and Trivy results and continues. This pipeline uses the same tools and treats both scans as gates, which is the behaviour the deliverable describes.</p>
 <table>

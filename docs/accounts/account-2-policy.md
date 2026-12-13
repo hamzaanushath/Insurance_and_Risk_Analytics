@@ -62,7 +62,7 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
 docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 ```
 
-The service creates the `policies` table and seeds `SM-10001` (active) and `SM-10002` (lapsed) when the table is empty.
+The service creates the `policies` table and seeds `SM-10001` (active) and `SM-10002` (lapsed) when the table is empty. A later holder does not send a policy number. The service assigns the next one, such as `SM-10003`.
 
 ## Done when
 

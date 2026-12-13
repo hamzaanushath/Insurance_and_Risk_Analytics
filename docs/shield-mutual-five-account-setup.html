@@ -374,7 +374,7 @@
 <div class="callout">
   <p class="label">Finish line</p>
   <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo, the claim number such as <code>CLM-10001</code>, and the submitted time at once. The UUID stays off the page. <code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
-  <p>Account 4 builds and pushes the images. Pull <code>api-gateway</code> on account 1, <code>claims-record-service</code> on account 3, <code>claims-intake-service</code> on account 4, and <code>claims-status-service</code> on account 5. Leave policy, notification, assessment, and discovery on their current images. No new database, secret, or security group.</p>
+  <p>Account 4 builds and pushes the images. Pull <code>api-gateway</code> on account 1, <code>policy-service</code> on account 2, <code>claims-record-service</code> on account 3, <code>claims-intake-service</code> on account 4, and <code>claims-status-service</code> on account 5. A new holder receives the next policy number, such as <code>SM-10003</code>. Leave notification, assessment, and discovery on their current images. No new database, secret, or security group.</p>
 </div>
 
 <h2>03 — Every EC2 host</h2>
@@ -488,7 +488,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 <pre>jdbc:postgresql://database-1.cpg6ccgk8w88.ap-southeast-2.rds.amazonaws.com:5432/policydb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml pull
 docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d</pre>
-<p>The service creates the <code>policies</code> table and seeds <code>SM-10001</code> (active) and <code>SM-10002</code> (lapsed) when the table is empty.</p>
+<p>The service creates the <code>policies</code> table and seeds <code>SM-10001</code> (active) and <code>SM-10002</code> (lapsed) when the table is empty. A later holder does not send a policy number. The service assigns the next one, such as <code>SM-10003</code>.</p>
 <p>You are done when Eureka on account 1 shows <code>POLICY-SERVICE</code> UP at your public IP, port 8082, and this call returns <code>"status":"ACTIVE"</code>:</p>
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" http://&lt;account-1-public-ip&gt;:8080/api/policies/SM-10001</pre>
 <p>The token comes from <code>POST /api/login</code> on port 8080. The full sign-in curls are in the endpoint guide.</p>
@@ -558,7 +558,7 @@ docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d
   </tbody>
 </table>
 <p>The eight repositories already exist and are mutable, with AES-256 encryption. Images were pushed on 10 December 2026. The repository names are <code>shield-discovery-server</code>, <code>shield-api-gateway</code>, <code>shield-policy-service</code>, <code>shield-claims-intake-service</code>, <code>shield-claims-record-service</code>, <code>shield-claims-status-service</code>, <code>shield-damage-assessment-service</code>, and <code>shield-notification-service</code>.</p>
-<p>GitHub Actions pushes with the user <code>IAM-Docker-Access</code> in this same account. That user is separate from <code>shield-lab</code>. The pipeline’s repository variable <code>EC2_INSTANCE_ID</code>, when set, must be <code>i-0f47263686033decc</code>. On the EC2 page this host still shows Managed as false, so Systems Manager cannot run a command on it until Fleet Manager lists it as Online. The five accounts still start their own containers with <code>docker compose</code>. The pipeline restart applies only to this one host.</p>
+<p>GitHub Actions pushes with the <code>shield-lab</code> key stored in the repository secrets. The pipeline’s repository variable <code>EC2_INSTANCE_ID</code>, when set, must be <code>i-0f47263686033decc</code>. On the EC2 page this host still shows Managed as false, so Systems Manager cannot run a command on it until Fleet Manager lists it as Online. The five accounts still start their own containers with <code>docker compose</code>. The pipeline restart applies only to this one host.</p>
 <p><code>PUBLIC_IP</code> for this host is <code>16.176.44.41</code>. A <code>t3.micro</code> does not have enough memory to build the images. Pull the images that are already in the registry.</p>
 
 <h2>Access key <code>shield-lab</code></h2>

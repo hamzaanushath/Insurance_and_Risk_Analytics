@@ -31,7 +31,7 @@ Docker Compose starts PostgreSQL, LocalStack (S3, SQS, SNS) and all eight servic
 docker compose up --build
 ```
 
-Open `http://localhost:8080` for the desk. Sign in with a user id of `Thasneem`, `Ashan`, `Fazna`, `Anushath`, or `Zazna`, and the password `password`. Login sends the CSRF cookie from `GET /api/csrf`. Later calls send `Authorization: Bearer`. A bearer token is enough for `POST /api/policies` and `POST /api/claims`. Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. A duplicate policy number returns `409`.
+Open `http://localhost:8080` for the desk. Sign in with a user id of `Thasneem`, `Ashan`, `Fazna`, `Anushath`, or `Zazna`, and the password `password`. Login sends the CSRF cookie from `GET /api/csrf`. Later calls send `Authorization: Bearer`. A bearer token is enough for `POST /api/policies` and `POST /api/claims`. Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. A new holder does not send a policy number. The service assigns the next one, such as `SM-10003`.
 
 ```bash
 CSRF=$(curl -s -c cookies.txt -b cookies.txt http://localhost:8080/api/csrf | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
@@ -40,7 +40,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H 'Content-Type: ap
   http://localhost:8080/api/login
 curl -H "Authorization: Bearer <token>" http://localhost:8080/api/policies
 curl -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
-  -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
+  -d '{"holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://localhost:8080/api/policies
 curl -H "Authorization: Bearer <token>" -F policyNumber=SM-10003 -F photo=@photo.jpg http://localhost:8080/api/claims
 curl -H "Authorization: Bearer <token>" http://localhost:8080/api/claims
@@ -76,7 +76,7 @@ Account 4 creates the access key in `deploy/iam-lab-keys.json`. Accounts 1, 4, a
 
 Photos go to `s3://shield-claim-images` under `claims/{year}/{month}/{claimId}.jpg`. The lifecycle rule in `docker/localstack/lifecycle.json` keeps them in Standard for 30 days, Standard-IA until day 90, then Glacier. Apply that same rule to the real bucket.
 
-Pipeline: `.github/workflows/devsecops.yml`. A push to `main`, a pull request, or **Run workflow** on the Actions tab runs unit tests, SonarQube with the quality gate, a Docker build, Trivy (a CRITICAL finding fails the build), and an ECR push into the account that owns the GitHub AWS keys. Build those images in account 4 for this lab. If the repository variable `EC2_INSTANCE_ID` is set, Systems Manager still updates the single host only.
+Pipeline: `.github/workflows/devsecops.yml`. A push to `master` or `main`, a pull request, or **Run workflow** on the Actions tab runs unit tests, SonarQube with the quality gate, a Docker build, Trivy (a CRITICAL finding fails the build), and an ECR push into the account that owns the GitHub AWS keys. Build those images in account 4 for this lab. If the repository variable `EC2_INSTANCE_ID` is set, Systems Manager still updates the single host only.
 
 Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SONAR_TOKEN`. Repository variable: `AWS_REGION`.
 

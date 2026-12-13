@@ -62,9 +62,8 @@ class PolicyServiceTest {
 
     @Test
     void createsANewHolder() {
-        var request = new CreatePolicyRequest(
-                "SM-10003", "K. Fernando", "WP-CAB-1003",
-                PolicyStatus.ACTIVE, new BigDecimal("4000000"), new BigDecimal("25000"));
+        var request = request("K. Fernando", "WP-CAB-1003");
+        when(policies.policyNumbers()).thenReturn(List.of("SM-10001", "SM-10002"));
         when(policies.existsById("SM-10003")).thenReturn(false);
         when(policies.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -76,14 +75,39 @@ class PolicyServiceTest {
     }
 
     @Test
+    void firstHolderStartsAtSm10001() {
+        when(policies.policyNumbers()).thenReturn(List.of());
+        when(policies.existsById("SM-10001")).thenReturn(false);
+        when(policies.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = new PolicyService(policies).create(request("A. Perera", "WP-CAB-1001"));
+
+        assertThat(response.policyNumber()).isEqualTo("SM-10001");
+    }
+
+    @Test
+    void nextNumberFollowsTheHighestExistingSuffix() {
+        when(policies.policyNumbers()).thenReturn(java.util.Arrays.asList("SM-10007", "CUSTOM", "SM-", "SM-ABC", null));
+        when(policies.existsById("SM-10008")).thenReturn(false);
+        when(policies.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = new PolicyService(policies).create(request("Zazna Zadurdeen", "WP-CAB-1008"));
+
+        assertThat(response.policyNumber()).isEqualTo("SM-10008");
+    }
+
+    @Test
     void duplicatePolicyNumberIsRejected() {
-        var request = new CreatePolicyRequest(
-                "SM-10001", "A. Perera", "WP-CAB-1001",
-                PolicyStatus.ACTIVE, new BigDecimal("5000000"), new BigDecimal("25000"));
+        when(policies.policyNumbers()).thenReturn(List.of());
         when(policies.existsById("SM-10001")).thenReturn(true);
 
-        assertThatThrownBy(() -> new PolicyService(policies).create(request))
+        assertThatThrownBy(() -> new PolicyService(policies).create(request("A. Perera", "WP-CAB-1001")))
                 .isInstanceOf(PolicyAlreadyExistsException.class);
         verify(policies, never()).save(any());
+    }
+
+    private static CreatePolicyRequest request(String holderName, String vehicle) {
+        return new CreatePolicyRequest(
+                holderName, vehicle, PolicyStatus.ACTIVE, new BigDecimal("4000000"), new BigDecimal("25000"));
     }
 }

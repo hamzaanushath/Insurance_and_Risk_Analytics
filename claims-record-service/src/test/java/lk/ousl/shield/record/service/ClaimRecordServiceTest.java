@@ -63,6 +63,19 @@ class ClaimRecordServiceTest {
     }
 
     @Test
+    void nextClaimNumberFollowsTheHighestSuffix() {
+        UUID claimId = UUID.randomUUID();
+        when(claims.findById(claimId)).thenReturn(Optional.empty());
+        when(claims.claimNumbers()).thenReturn(java.util.Arrays.asList("CLM-10004", "NOTE", "CLM-", "CLM-ABC", null));
+        when(claims.save(any(ClaimRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = new ClaimRecordService(claims).create(new CreateClaimRequest(
+                claimId, "SM-10001", "shield-claim-images", "claims/a.jpg", Instant.parse("2026-12-09T08:00:00Z")));
+
+        assertThat(response.claimNumber()).isEqualTo("CLM-10005");
+    }
+
+    @Test
     void listsEveryClaim() {
         UUID claimId = UUID.randomUUID();
         ClaimRecord existing = new ClaimRecord(claimId, "SM-10001", "shield-claim-images", "claims/a.jpg", Instant.parse("2026-12-09T08:00:00Z"));

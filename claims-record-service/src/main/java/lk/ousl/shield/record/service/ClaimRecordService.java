@@ -80,7 +80,10 @@ public class ClaimRecordService {
         long highest = 10000;
         for (String number : claims.claimNumbers()) {
             if (number != null && number.startsWith("CLM-")) {
-                highest = Math.max(highest, Long.parseLong(number.substring(4)));
+                String suffix = number.substring(4);
+                if (!suffix.isEmpty() && suffix.chars().allMatch(Character::isDigit)) {
+                    highest = Math.max(highest, Long.parseLong(suffix));
+                }
             }
         }
         return "CLM-" + (highest + 1);

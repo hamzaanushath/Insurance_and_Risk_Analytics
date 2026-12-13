@@ -21,17 +21,31 @@ public class PolicyService {
 
     @Transactional
     public PolicyResponse create(CreatePolicyRequest request) {
-        if (policies.existsById(request.policyNumber())) {
-            throw new PolicyAlreadyExistsException(request.policyNumber());
+        String policyNumber = nextPolicyNumber();
+        if (policies.existsById(policyNumber)) {
+            throw new PolicyAlreadyExistsException(policyNumber);
         }
         Policy saved = policies.save(new Policy(
-                request.policyNumber(),
+                policyNumber,
                 request.holderName(),
                 request.vehicleRegistration(),
                 request.status(),
                 request.coverLimit(),
                 request.deductible()));
         return PolicyResponse.from(saved);
+    }
+
+    private String nextPolicyNumber() {
+        long highest = 10000;
+        for (String number : policies.policyNumbers()) {
+            if (number != null && number.startsWith("SM-")) {
+                String suffix = number.substring(3);
+                if (!suffix.isEmpty() && suffix.chars().allMatch(Character::isDigit)) {
+                    highest = Math.max(highest, Long.parseLong(suffix));
+                }
+            }
+        }
+        return "SM-" + (highest + 1);
     }
 
     public List<PolicyResponse> list() {

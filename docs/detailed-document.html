@@ -193,7 +193,7 @@
 <p>On the laptop, Rekognition is stubbed: every photo is Bumper and Dent, severity MODERATE, cost band LKR 75000-200000. On account 5, <code>APP_REKOGNITION_MODE=aws</code>. Glass or windshield is HIGH, LKR 200000-500000. A scratch without bumper or dent is LOW, LKR 25000-75000. Anything else is MODERATE, LKR 75000-200000. <code>GET /api/assessment/preview?labels=glass</code> on port 8085 runs those rules without a photo.</p>
 
 <h2>Stored data</h2>
-<p>Policy rows, in <code>policydb</code>: policy number, holder name, vehicle registration, status ACTIVE or LAPSED, cover limit, deductible. When the table is empty the seeder inserts <code>SM-10001</code> A. Perera, ACTIVE, <code>WP-CAB-1001</code>, cover 5000000, deductible 25000, and <code>SM-10002</code> N. Silva, LAPSED, <code>WP-CAB-1002</code>, cover 3000000, deductible 25000. Claims have no seed. A claim exists only after <code>POST /api/claims</code>.</p>
+<p>Policy rows, in <code>policydb</code>: policy number, holder name, vehicle registration, status ACTIVE or LAPSED, cover limit, deductible. The policy number is the key. <code>POST /api/policies</code> does not send one. The service assigns the next <code>SM-</code> number, starting at <code>SM-10001</code>. When the table is empty the seeder inserts <code>SM-10001</code> A. Perera, ACTIVE, <code>WP-CAB-1001</code>, cover 5000000, deductible 25000, and <code>SM-10002</code> N. Silva, LAPSED, <code>WP-CAB-1002</code>, cover 3000000, deductible 25000. The next created holder is then <code>SM-10003</code>. Claims have no seed. A claim exists only after <code>POST /api/claims</code>.</p>
 <p>Claim rows, in <code>claimsdb</code>: claimId, claimNumber, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, submittedAt, updatedAt. <code>claimNumber</code> is the display id, for example <code>CLM-10001</code>. The UUID stays the primary key. <code>GET /api/records</code> with no status filter returns them newest <code>submittedAt</code> first, then claim id descending. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, message, and sent time. The same database holds the <code>users</code> table: user id, full name, password hash, last accessed, and created at. The five rows are Thasneem, Ashan, Fazna, Anushath, and Zazna, inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. The desk learns a claim outcome from <code>GET /api/notifications</code>, then reads that one claim. SNS is the notice to the topic, and the page does not wait on the publish.</p>
 <table>
   <thead><tr><th>Queue</th><th>Producer</th><th>Consumer</th></tr></thead>
@@ -225,7 +225,7 @@
     <tr><td><code>GET /api/csrf</code></td><td>gateway</td><td>Header name, token, and an <code>XSRF-TOKEN</code> cookie</td></tr>
     <tr><td><code>POST /api/login</code></td><td>gateway</td><td>JSON <code>userId</code> and <code>password</code>. Returns token, user id, and full name. 401 if the user or the password does not match. Token lasts eight hours</td></tr>
     <tr><td><code>GET /api/policies</code></td><td>policy-service</td><td>Every policy holder</td></tr>
-    <tr><td><code>POST /api/policies</code></td><td>policy-service</td><td>201 and the stored row. 409 if the number exists. 400 if a field is missing, the number is longer than 32 characters, or status is not ACTIVE or LAPSED</td></tr>
+    <tr><td><code>POST /api/policies</code></td><td>policy-service</td><td>201 and the stored row. The service assigns the next policy number, such as <code>SM-10003</code>. 400 if a field is missing or status is not ACTIVE or LAPSED</td></tr>
     <tr><td><code>GET /api/policies/{policyNumber}</code></td><td>policy-service</td><td>One holder. 404 if unknown. Intake accepts a claim only when status is ACTIVE</td></tr>
     <tr><td><code>POST /api/claims</code></td><td>claims-intake-service</td><td>Multipart fields <code>policyNumber</code> and <code>photo</code>. 202 with claimId, QUEUED, submittedAt, and a 15-minute imageUrl. 409 if lapsed. 400 if the photo is empty</td></tr>
     <tr><td><code>GET /api/claims</code></td><td>claims-status-service</td><td>Every claim, newest submitted time first, then claim id descending, including submittedAt and a 15-minute <code>imageUrl</code>. Status reads record <code>GET /api/records</code> with no status filter</td></tr>
@@ -239,7 +239,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H 'Content-Type: ap
   -d '{"userId":"Thasneem","password":"password"}' http://3.104.193.200:8080/api/login
 curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/policies
 curl -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
-  -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
+  -d '{"holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://3.104.193.200:8080/api/policies
 curl -H "Authorization: Bearer &lt;token&gt;" \
   -F policyNumber=SM-10001 -F photo=@crash.jpg http://3.104.193.200:8080/api/claims
@@ -309,7 +309,7 @@ aws ecr get-login-password --region ap-southeast-2 \
     <tr><td>Repositories</td><td><code>shield-discovery-server</code>, <code>shield-api-gateway</code>, <code>shield-policy-service</code>, <code>shield-claims-intake-service</code>, <code>shield-claims-record-service</code>, <code>shield-claims-status-service</code>, <code>shield-damage-assessment-service</code>, <code>shield-notification-service</code>. Mutable, AES-256</td></tr>
   </tbody>
 </table>
-<p>GitHub Actions uses the <code>shield-lab</code> key in the repository secrets <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>, plus <code>SONAR_TOKEN</code>. The region variable is <code>ap-southeast-2</code>. If <code>EC2_INSTANCE_ID</code> is set it must be <code>i-0f47263686033decc</code>, and that step restarts the single-host compose file, not the five-account files. The workflow runs on push to main, on a pull request, and by hand with <code>workflow_dispatch</code>. OWASP Dependency-Check and the NVD key are not used. Maven is mirrored to the Google Maven Central store, with a retry when Central returns HTTP 429. The matrix builds two services at a time.</p>
+<p>GitHub Actions uses the <code>shield-lab</code> key in the repository secrets <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code>, plus <code>SONAR_TOKEN</code>. The region variable is <code>ap-southeast-2</code>. If <code>EC2_INSTANCE_ID</code> is set it must be <code>i-0f47263686033decc</code>, and that step restarts the single-host compose file, not the five-account files. The workflow runs on a push to <code>master</code> or <code>main</code>, on a pull request, and by hand with <code>workflow_dispatch</code>. OWASP Dependency-Check and the NVD key are not used. Maven is mirrored to the Google Maven Central store, with a retry when Central returns HTTP 429. The matrix builds two services at a time.</p>
 <p>Bucket <code>shield-claim-images</code>, block public access on, versioning off, SSE-S3. If that global name is taken, use <code>shield-claim-images-&lt;group&gt;</code> and set <code>APP_AWS_BUCKET</code> in accounts 4 and 5. Create the dead-letter queue before the intake queue:</p>
 <pre>aws sqs create-queue --queue-name shield-claims-intake-dlq
 aws sqs create-queue --queue-name shield-claims-estimated
@@ -368,14 +368,15 @@ docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d
 <p>Done when both services are UP on 8084 and 8085. The desk on account 1 lists claims newest submitted time first, each with <code>submittedAt</code>, and a notified claim includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
 
 <h2>Images to pull</h2>
-<p>Account 4 builds and pushes the images. These four carry the desk, the photo on submit, the claim id, the submitted time, and the ordered claims list. The other images stay as they are:</p>
+<p>Account 4 builds and pushes the images. These five carry the desk, the automatic policy number, the photo on submit, the claim number, the submitted time, and the ordered claims list. The other images stay as they are:</p>
 <ul class="clean">
-  <li>Account 1, Thasneem, pulls <code>api-gateway</code>. The desk, sign-in, and the <code>users</code> table are in that image. Recreate it with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>.</li>
-  <li>Account 3, Fazna, pulls <code>claims-record-service</code>. That image returns claims newest <code>submittedAt</code> first, then claim id descending.</li>
-  <li>Account 4, Anushath, pulls <code>claims-intake-service</code>. The 202 body includes <code>submittedAt</code> and a 15-minute <code>imageUrl</code>.</li>
-  <li>Account 5, Zazna, pulls <code>claims-status-service</code>. The claim list and the one-claim read include <code>submittedAt</code> and a fresh image URL.</li>
+  <li>Account 1, Thasneem, pulls <code>api-gateway</code>. The desk assigns no policy number by hand, shows the claim number, and keeps sign-in and the <code>users</code> table. Recreate it with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>.</li>
+  <li>Account 2, Ashan, pulls <code>policy-service</code>. A new holder receives the next <code>SM-</code> number. Existing numbers stay.</li>
+  <li>Account 3, Fazna, pulls <code>claims-record-service</code>. That image stores <code>claim_number</code> and returns claims newest <code>submittedAt</code> first, then claim id descending.</li>
+  <li>Account 4, Anushath, pulls <code>claims-intake-service</code>. The 202 body includes the claim number, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>.</li>
+  <li>Account 5, Zazna, pulls <code>claims-status-service</code>. The claim list and the one-claim read include the claim number, <code>submittedAt</code>, and a fresh image URL.</li>
 </ul>
-<p>Account 2’s policy service, account 1’s notification service, account 5’s assessment service, and the discovery server stay on their current images. No new database, secret, or security group. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
+<p>Account 1’s notification service, account 5’s assessment service, and the discovery server stay on their current images. No new database, secret, or security group. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
 
 <h2>What each account sends</h2>
 <table>
