@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:notificationdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  cloud:
+    aws:
+      secretsmanager:
+        enabled: false
+
+app:
+  jwt:
+    secret: shield-mutual-desk-signing-key-2026
+    ttl-hours: 8
+  desk:
+    seed-password: password
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false

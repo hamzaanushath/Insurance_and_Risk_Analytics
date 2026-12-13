@@ -8,6 +8,25 @@ spring:
     multipart:
       max-file-size: 7MB
       max-request-size: 8MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/notificationdb}
+    username: ${SPRING_DATASOURCE_USERNAME:shield}
+    password: ${SPRING_DATASOURCE_PASSWORD:shield}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  cloud:
+    aws:
+      secretsmanager:
+        enabled: false
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:shield-mutual-desk-signing-key-2026}
+    ttl-hours: ${APP_JWT_TTL_HOURS:8}
+  desk:
+    seed-password: ${APP_DESK_SEED_PASSWORD:password}
 
 eureka:
   client:

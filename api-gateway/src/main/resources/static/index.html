@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shield Mutual</title>
+  <link rel="stylesheet" href="/desk.css">
+</head>
+<body>
+  <main id="login" class="card narrow">
+    <p class="mark">Shield Mutual</p>
+    <h1>Sign in</h1>
+    <p class="sub">Policy holders and claims.</p>
+    <form id="login-form">
+      <label for="user-id">User ID</label>
+      <input id="user-id" name="userId" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="login-error" class="error" hidden></p>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </main>
+
+  <div id="desk" hidden>
+    <header class="top">
+      <div>
+        <p class="mark">Shield Mutual</p>
+        <h1>Claims desk</h1>
+        <p id="who" class="sub"></p>
+      </div>
+      <button id="sign-out" class="ghost" type="button">Sign out</button>
+    </header>
+    <div class="columns">
+      <section class="card">
+        <div class="head">
+          <h2>Policy holders</h2>
+          <button id="add-policy" class="primary" type="button">Add policy holder</button>
+        </div>
+        <ul id="policies" class="list"></ul>
+      </section>
+      <section class="card">
+        <div class="head">
+          <h2>Claims</h2>
+          <button id="add-claim" class="primary" type="button">Submit a claim</button>
+        </div>
+        <ul id="claims" class="list"></ul>
+      </section>
+    </div>
+  </div>
+
+  <div id="backdrop" class="backdrop" hidden>
+    <div class="card dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+    </div>
+  </div>
+  <script src="/desk.js"></script>
+</body>
+</html>

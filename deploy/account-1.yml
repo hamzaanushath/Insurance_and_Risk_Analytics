@@ -16,6 +16,9 @@ services:
       SPRING_PROFILES_ACTIVE: aws
       EUREKA_URL: http://discovery-server:8761/eureka
       EUREKA_INSTANCE_IP_ADDRESS: ${PUBLIC_IP}
+      SPRING_DATASOURCE_URL: ${NOTIFICATION_DB_URL}
+      AWS_REGION: ${AWS_REGION}
+      NOTIFICATION_DB_SECRET: ${NOTIFICATION_DB_SECRET:-notification_db_credentials}
     ports:
       - "8080:8080"
     depends_on:
