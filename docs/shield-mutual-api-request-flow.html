@@ -79,7 +79,7 @@
 
 <section class="sheet">
   <h1>API call diagram</h1>
-  <p class="lead">The policyholder calls only the gateway on account 1. Eureka picks the instance. Ports 8085 and 8086 have no inbound rule.</p>
+  <p class="lead">The desk calls only the gateway on account 1. Eureka picks the instance. Ports 8085 and 8086 have no inbound rule.</p>
   <div class="legend">
     <span><i class="swatch" style="background:#0E1C2F"></i>Public route through the gateway</span>
     <span><i class="swatch" style="background:#F4F0E8"></i>Service-to-service call, not on the gateway</span>
@@ -96,13 +96,13 @@
     </defs>
 
     <rect x="400" y="8" width="240" height="52" rx="6" fill="#0E1C2F"/>
-    <text x="520" y="30" text-anchor="middle" fill="#F4F0E8" font-size="14" font-weight="600">Policyholder UI</text>
+    <text x="520" y="30" text-anchor="middle" fill="#F4F0E8" font-size="14" font-weight="600">Sign-in desk</text>
     <text x="520" y="48" text-anchor="middle" fill="#C4A36A" font-size="11">http://3.104.193.200:8080</text>
     <line x1="520" y1="60" x2="520" y2="78" stroke="#0E1C2F" stroke-width="1.5" marker-end="url(#arr)"/>
 
     <rect x="330" y="80" width="380" height="58" rx="6" fill="#16324A"/>
     <text x="520" y="103" text-anchor="middle" fill="#F4F0E8" font-size="14" font-weight="600">API gateway · account 1 · Thasneem</text>
-    <text x="520" y="122" text-anchor="middle" fill="#C4A36A" font-size="11">Eureka on :8761 · lb("service-id") · photo limit 7 MB</text>
+    <text x="520" y="122" text-anchor="middle" fill="#C4A36A" font-size="11">Sign-in · Bearer on six routes · CSRF on POST · 7 MB</text>
 
     <path d="M520 138 V158 H180 V188" fill="none" stroke="#0E1C2F" stroke-width="1.5" marker-end="url(#arr)"/>
     <path d="M520 138 V158 H520 V188" fill="none" stroke="#0E1C2F" stroke-width="1.5" marker-end="url(#arr)"/>
@@ -215,8 +215,8 @@
       <text x="28" y="28" fill="#C4A36A" font-size="12" font-weight="600">1</text>
       <text x="46" y="28" fill="#F4F0E8" font-size="12" font-weight="600">Upload</text>
       <text x="28" y="50" fill="#F4F0E8" font-size="11">POST /api/claims</text>
-      <text x="28" y="68" fill="#E7E1D6" font-size="10">policyNumber</text>
-      <text x="28" y="84" fill="#E7E1D6" font-size="10">and photo</text>
+      <text x="28" y="68" fill="#E7E1D6" font-size="10">Bearer + CSRF</text>
+      <text x="28" y="84" fill="#E7E1D6" font-size="10">policy + photo</text>
       <text x="28" y="98" fill="#C4A36A" font-size="10">UI → gateway</text>
 
       <rect x="160" y="8" width="128" height="100" rx="6" fill="#0E1C2F"/>

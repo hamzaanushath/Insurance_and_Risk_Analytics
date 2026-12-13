@@ -67,6 +67,23 @@ class DeskSecurityTest {
     }
 
     @Test
+    void aSignedInSaveReachesTheService() throws Exception {
+        var login = mockMvc.perform(signed(post("/api/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"Anushath\",\"password\":\"password\"}")))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = json.readTree(login.getResponse().getContentAsString()).get("token").asText();
+        assertThatThrownBy(() -> mockMvc.perform(signed(post("/api/policies")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"policyNumber\":\"SM-10006\",\"holderName\":\"Mohamed Anushath\","
+                                + "\"vehicleRegistration\":\"BLB 4233\",\"status\":\"ACTIVE\","
+                                + "\"coverLimit\":250000,\"deductible\":12000}"))))
+                .hasMessageContaining("503");
+    }
+
+    @Test
     void theDeskPageAndAFailedSignInStayOnTheGateway() throws Exception {
         mockMvc.perform(get("/desk.css")).andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/css"));
         mockMvc.perform(get("/desk.js")).andExpect(status().isOk());

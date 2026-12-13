@@ -23,7 +23,7 @@ Images are stored once, in account 4. The other four accounts pull those images 
 5. Account 5 starts assessment and status after it has the record address and the access key.
 6. Account 1 starts notification last.
 
-A claim is uploaded only to account 1, on port 8080. `POST /api/claims` returns `202`. `GET /api/policies` lists every holder. `GET /api/claims` lists every claim. Poll `GET /api/claims/{claimId}` until `status` is `NOTIFIED`.
+Open the desk on account 1, port 8080, and sign in. `POST /api/claims` then returns `202`. `GET /api/policies` lists every holder. `GET /api/claims` lists every claim. Poll `GET /api/claims/{claimId}` until `status` is `NOTIFIED`. Those six calls send `Authorization: Bearer`. The five users live in `notificationdb`.
 
 ## Every EC2 host
 

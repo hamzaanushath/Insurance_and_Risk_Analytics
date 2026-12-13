@@ -22,7 +22,7 @@
       color: #6A6258;
     }
     @bottom-left {
-      content: "Design proposal  ·  9 December 2026";
+      content: "Design proposal  ·  13 December 2026";
       font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
       font-size: 8pt;
       color: #6A6258;
@@ -395,7 +395,7 @@
     </div>
     <div>
       <span class="label">Date</span>
-      <span class="value">9 December 2026</span>
+      <span class="value">13 December 2026</span>
     </div>
     <div>
       <span class="label">Platform</span>
@@ -557,9 +557,9 @@
     </tr>
     <tr>
       <td class="svc">api-gateway</td>
-      <td>The only public HTTP entry. Routes claim upload and status, and policy create and read.</td>
-      <td>Discovery server, then the target service.</td>
-      <td>No database of its own.</td>
+      <td>The only public HTTP entry. Serves the desk, signs the caller in, and routes claim upload and status, and policy create and read.</td>
+      <td>Discovery server, then the target service. Login reads the users table.</td>
+      <td>users table in notificationdb. Same database as notification-service.</td>
     </tr>
     <tr>
       <td class="svc">policy-service</td>
@@ -599,7 +599,7 @@
     </tr>
   </tbody>
 </table>
-<p>One Single-AZ RDS instance holds the three databases. That instance class is inside the free-tier database offer. Separate instances would raise cost and would not change ownership: each service still uses only its own database. The gateway, the discovery server, intake, assessment, and status do not open a SQL connection.</p>
+<p>One Single-AZ RDS instance holds the three databases on the single-host layout. The five-account lab uses one RDS instance per database owner, and account 1 already has <code>notificationdb</code>. The gateway writes the <code>users</code> table in that same database. Discovery, intake, assessment, and status do not open a SQL connection.</p>
 <p>The EC2 security group publishes only the API gateway port. The gateway resolves <code>claims-intake-service</code> and <code>claims-status-service</code> through the discovery server on the same host. Business services register with Eureka under their spring application name and call each other by that name. A queued claim still lives in PostgreSQL and SQS, so a restart of the registry does not drop work that has already been accepted. An Application Load Balancer would front the gateway in a paid account. It bills by the hour, so this account does not create one.</p>
 <p>Claim status moves in one direction:</p>
 <p><strong>QUEUED → ASSESSING → ESTIMATED → NOTIFIED</strong>, or <strong>FAILED</strong> when the message lands on the dead-letter queue.</p>
@@ -645,35 +645,37 @@
   <tbody>
     <tr><td>controller</td><td>HTTP API for that service.</td></tr>
     <tr><td>service</td><td>Use cases. Intake enqueues work here. Assessment applies the damage rules here.</td></tr>
-    <tr><td>model</td><td>Persistence entities. Policy, claim, and notification rows.</td></tr>
+    <tr><td>model</td><td>Persistence entities. Policy, claim, notification, and desk-user rows.</td></tr>
     <tr><td>dto</td><td>Request and response objects, including the SQS message body.</td></tr>
-    <tr><td>repository</td><td>Spring Data interfaces. Used by policy-service, claims-record-service, and notification-service.</td></tr>
+    <tr><td>repository</td><td>Spring Data interfaces. Used by policy-service, claims-record-service, notification-service, and the gateway for desk users.</td></tr>
     <tr><td>exception</td><td>Domain errors and the handler that turns them into HTTP responses.</td></tr>
     <tr><td>client</td><td>Outbound calls resolved through the discovery server, plus S3, SQS, SNS, and Rekognition.</td></tr>
     <tr><td>config</td><td>Beans and, in the gateway, the route definitions.</td></tr>
   </tbody>
 </table>
-<p>Policy, claims-record, and notification are the services that open a database, so their <code>repository</code> packages contain the Spring Data interfaces. The other services keep the same folder so the layout stays uniform. Gateway routes live in <code>config</code>. The discovery server enables Eureka in its application class and <code>application.yaml</code>.</p>
+<p>Policy, claims-record, notification, and the gateway open a database, so their <code>repository</code> packages contain the Spring Data interfaces. The gateway’s repository is the desk users in <code>notificationdb</code>. The other services keep the same folder so the layout stays uniform. Gateway routes and the sign-in filter live in <code>config</code>. The desk page is in <code>src/main/resources/static</code>. The discovery server enables Eureka in its application class and <code>application.yaml</code>.</p>
 
 <h1 id="s6"><span class="num">06</span>Processing sequence</h1>
-<p>The mobile application calls the API gateway. Upload is asynchronous. Status is a poll. The gateway looks up intake and status through the discovery server.</p>
+<p>The desk on the API gateway is the caller. Sign in with <code>POST /api/login</code> after <code>GET /api/csrf</code>. The six policy and claim routes then send <code>Authorization: Bearer</code>. A POST also sends the CSRF cookie. Upload is asynchronous. Status is a poll. The gateway looks up intake and status through the discovery server. Calls between services do not use the token.</p>
 <table>
   <thead>
     <tr><th>Call</th><th>Service</th><th>Result</th></tr>
   </thead>
   <tbody>
-    <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id and status QUEUED</td></tr>
-    <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, with status, severity, cost band, and a presigned image URL</td></tr>
-    <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>Current status, severity, cost band, and a presigned image URL</td></tr>
-    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409</td></tr>
-    <tr><td>GET /api/policies</td><td>api-gateway to policy-service</td><td>Every policy holder</td></tr>
-    <tr><td>GET /api/policies/{policyNumber}</td><td>api-gateway to policy-service</td><td>Policy summary. Intake calls the same path before a claim is stored</td></tr>
+    <tr><td>GET /api/csrf</td><td>api-gateway</td><td>CSRF header name, token, and cookie. Open.</td></tr>
+    <tr><td>POST /api/login</td><td>api-gateway</td><td>Bearer token for Thasneem, Ashan, Fazna, Anushath, or Zazna. Password <code>password</code>. 401 if it does not match.</td></tr>
+    <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id and status QUEUED. Requires the bearer token and the CSRF cookie.</td></tr>
+    <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, with status, severity, cost band, and a presigned image URL. Requires the bearer token.</td></tr>
+    <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>Current status, severity, cost band, and a presigned image URL. Requires the bearer token.</td></tr>
+    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409. Requires the bearer token and the CSRF cookie.</td></tr>
+    <tr><td>GET /api/policies</td><td>api-gateway to policy-service</td><td>Every policy holder. Requires the bearer token.</td></tr>
+    <tr><td>GET /api/policies/{policyNumber}</td><td>api-gateway to policy-service</td><td>Policy summary. Intake calls the same path on port 8082 before a claim is stored, without the desk token.</td></tr>
   </tbody>
 </table>
 
 <h2>Path of one photograph</h2>
 <ol class="steps">
-  <li>The app posts the policy number and the image to the API gateway, which routes the call to intake.</li>
+  <li>A signed-in caller posts the policy number and the image to the API gateway, which checks the bearer token and routes the call to intake.</li>
   <li>Intake asks policy-service. A lapsed policy is rejected before any object or row is written.</li>
   <li>Intake stores the image in S3 at <code>claims/{year}/{month}/{claimId}.jpg</code>.</li>
   <li>Intake asks claims-record-service to commit a row with status QUEUED. The commit finishes before the HTTP response.</li>
@@ -756,7 +758,7 @@
 </table>
 
 <h2>Policy and notification</h2>
-<p>Policy rows live in <code>policydb</code>: policy number, holder name, vehicle registration, status (ACTIVE or LAPSED), cover limit, and deductible. <code>POST /api/policies</code> on the gateway registers a holder. A small seed set is loaded when the table is empty so the upload path can be demonstrated before any holder is created.</p>
+<p>Policy rows live in <code>policydb</code>: policy number, holder name, vehicle registration, status (ACTIVE or LAPSED), cover limit, and deductible. <code>POST /api/policies</code> on the gateway registers a holder. A small seed set is loaded when the table is empty so the upload path can be demonstrated before any holder is created. Desk users live in <code>notificationdb</code>, table <code>users</code>: user id, full name, password hash, last accessed, and created at. The five names are seeded when that table is empty. The typed password is <code>password</code>.</p>
 <p>Notification rows live in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The mobile app does not depend on the SNS delivery itself. It learns the outcome by polling claim status.</p>
 
 <h2>Queues</h2>

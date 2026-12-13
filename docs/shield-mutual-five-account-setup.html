@@ -22,7 +22,7 @@
       color: #6A6258;
     }
     @bottom-left {
-      content: "Five-account lab setup  ·  12 December 2026";
+      content: "Five-account lab setup  ·  13 December 2026";
       font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
       font-size: 8pt;
       color: #6A6258;
@@ -305,7 +305,7 @@
     </div>
     <div>
       <span class="label">Date</span>
-      <span class="value">12 December 2026</span>
+      <span class="value">13 December 2026</span>
     </div>
   </div>
 </section>
@@ -373,7 +373,7 @@
 </ol>
 <div class="callout">
   <p class="label">Finish line</p>
-  <p>A claim is uploaded only to account 1, on port 8080. <code>POST /api/claims</code> returns <code>202</code>. <code>GET /api/claims</code> lists every claim. Poll <code>GET /api/claims/{claimId}</code> until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder.</p>
+  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> then returns <code>202</code>. <code>GET /api/claims</code> lists every claim. Poll <code>GET /api/claims/{claimId}</code> until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those six calls send <code>Authorization: Bearer</code>.</p>
 </div>
 
 <h2>03 — Every EC2 host</h2>
@@ -395,7 +395,7 @@ aws ecr get-login-password --region ap-southeast-2 \
 <section class="account">
 <p class="kicker">Account 1</p>
 <h1>Front door and notices</h1>
-<p>You run three containers. You create one RDS instance, <code>notificationdb</code>, for the notification container. You do not create a bucket, a queue, or a topic. Start discovery and the gateway as soon as the images exist. Leave notification stopped until this database exists, account 3 has sent its EC2 address, and account 4 has sent the access key and the topic ARN.</p>
+<p>You run three containers. You create one RDS instance, <code>notificationdb</code>. Notification stores notices there. The gateway stores the five desk users in the same database, table <code>users</code>. You do not create a second database, a bucket, a queue, or a topic. Start discovery as soon as the images exist. Start the gateway after <code>notificationdb</code> and <code>notification_db_credentials</code> exist. Leave notification stopped until account 3 has sent its EC2 address and account 4 has sent the access key and the topic ARN.</p>
 <table>
   <thead><tr><th>Container</th><th>Port</th><th>Who may connect</th></tr></thead>
   <tbody>
@@ -437,7 +437,7 @@ aws ecr get-login-password --region ap-southeast-2 \
 <pre>cp deploy/env/account-1.env.example deploy/env/account-1.env</pre>
 <p><code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>NOTIFICATION_DB_SECRET</code> is <code>notification_db_credentials</code>. <code>APP_AWS_CREDENTIALS_SECRET</code> is <code>app_aws_credentials</code>. <code>AWS_REGION</code> is <code>ap-southeast-2</code>. <code>SNS_TOPIC_ARN</code> is <code>arn:aws:sns:ap-southeast-2:008485360063:shield-claim-notifications</code>.</p>
 <pre>jdbc:postgresql://database-1.c3kk8symys12.ap-southeast-2.rds.amazonaws.com:5432/notificationdb?sslmode=require</pre>
-<p>Set <code>RECORD_PUBLIC_IP</code> to account 3’s EC2 public IP. Set <code>SNS_TOPIC_ARN</code> from account 4. <code>APP_AWS_CREDENTIALS_SECRET</code> is <code>app_aws_credentials</code>. Discovery and the gateway can start before the database exists.</p>
+<p><code>NOTIFICATION_DB_URL</code> is the JDBC URL above. The gateway and notification both use it, and both use the secret <code>notification_db_credentials</code>. Pass the URL and the secret name. Leave the database username and password to the secret. Discovery can start before the database exists. The gateway waits until the database and the secret exist, because sign-in reads the <code>users</code> table.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
 <p>Open <code>http://&lt;PUBLIC_IP&gt;:8761</code>. Send <code>PUBLIC_IP</code> to accounts 2, 3, 4, and 5. They use it as <code>DISCOVERY_PUBLIC_IP</code>. After accounts 3 and 4 are up, start notification as well:</p>
@@ -446,8 +446,9 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 <h2>Done when</h2>
 <ul class="clean">
   <li>The Eureka page lists <code>POLICY-SERVICE</code>, <code>CLAIMS-RECORD-SERVICE</code>, <code>CLAIMS-INTAKE-SERVICE</code>, <code>CLAIMS-STATUS-SERVICE</code>, and <code>DAMAGE-ASSESSMENT-SERVICE</code>, each with a public IP.</li>
-  <li><code>curl http://&lt;PUBLIC_IP&gt;:8080/api/policies/SM-10001</code> returns the seeded holder after account 2 is up.</li>
-  <li>A photo upload to port 8080 returns <code>202</code>, and the later poll reaches <code>NOTIFIED</code>.</li>
+  <li>The desk at <code>http://&lt;PUBLIC_IP&gt;:8080</code> accepts Thasneem, Ashan, Fazna, Anushath, or Zazna, with password <code>password</code>.</li>
+  <li>After sign-in, <code>GET /api/policies/SM-10001</code> with the bearer token returns the seeded holder once account 2 is up.</li>
+  <li>A photo upload to port 8080, with the bearer token and the CSRF cookie, returns <code>202</code>, and the later poll reaches <code>NOTIFIED</code>.</li>
 </ul>
 <p>Send your EC2 public IP to the group. The other four accounts use it as <code>DISCOVERY_PUBLIC_IP</code>.</p>
 </section>
@@ -487,7 +488,8 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d</pre>
 <p>The service creates the <code>policies</code> table and seeds <code>SM-10001</code> (active) and <code>SM-10002</code> (lapsed) when the table is empty.</p>
 <p>You are done when Eureka on account 1 shows <code>POLICY-SERVICE</code> UP at your public IP, port 8082, and this call returns <code>"status":"ACTIVE"</code>:</p>
-<pre>curl http://&lt;account-1-public-ip&gt;:8080/api/policies/SM-10001</pre>
+<pre>curl -H "Authorization: Bearer &lt;token&gt;" http://&lt;account-1-public-ip&gt;:8080/api/policies/SM-10001</pre>
+<p>The token comes from <code>POST /api/login</code> on port 8080. The full sign-in curls are in the endpoint guide.</p>
 <p>Send your EC2 public IP to account 1 and to account 4. Account 4 sets <code>POLICY_PUBLIC_IP</code>.</p>
 </section>
 
@@ -595,8 +597,11 @@ aws sns create-topic --name shield-claim-notifications</pre>
 docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml pull
 docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d</pre>
 <p>You are done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> UP at your public IP, port 8081, and this upload through the gateway returns <code>202</code>:</p>
-<pre>curl -F policyNumber=SM-10001 -F photo=@photo.jpg \
+<pre>curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -F policyNumber=SM-10001 -F photo=@photo.jpg \
   http://&lt;account-1-public-ip&gt;:8080/api/claims</pre>
+<p><code>$CSRF</code> comes from <code>GET /api/csrf</code> and <code>&lt;token&gt;</code> comes from <code>POST /api/login</code>. The endpoint guide has both curls.</p>
 <p>On this account, create secret <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role must be allowed to read it, and the metadata hop limit must be 2. Send <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key to every account. Send the topic ARN and <code>16.176.44.41</code> to account 1. Send the bucket name to account 5.</p>
 </section>
 

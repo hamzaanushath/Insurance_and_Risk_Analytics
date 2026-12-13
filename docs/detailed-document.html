@@ -21,7 +21,7 @@
       color: #6A6258;
     }
     @bottom-left {
-      content: "12 December 2026";
+      content: "13 December 2026";
       font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
       font-size: 8pt;
       color: #6A6258;
@@ -94,7 +94,7 @@
   <p class="subtitle">Architecture, endpoints, the five-account lab, inbound rules, secrets, and the pipeline, drawn from every file in the docs folder.</p>
   <div class="cover-foot">
     <div><span class="label">Document</span><span class="value">SM-CLAIMS-ALL-008</span></div>
-    <div><span class="label">Date</span><span class="value">12 December 2026</span></div>
+    <div><span class="label">Date</span><span class="value">13 December 2026</span></div>
     <div><span class="label">Region</span><span class="value">ap-southeast-2</span></div>
     <div><span class="label">Runtime</span><span class="value">Java 21 · Spring Boot 4.1.2</span></div>
     <div><span class="label">Lab gateway</span><span class="value">http://3.104.193.200:8080</span></div>
@@ -169,11 +169,11 @@
     <tr><td>damage-assessment-service</td><td>8085</td><td>5 Zazna</td><td>No database. No inbound port</td></tr>
   </tbody>
 </table>
-<p>Packages sit under <code>lk.ousl.shield</code> with the segments discovery, gateway, policy, intake, assessment, record, notification, and status. Each service has <code>controller</code>, <code>service</code>, <code>model</code>, <code>dto</code>, <code>repository</code>, <code>exception</code>, <code>client</code>, and <code>config</code>. Only policy, record, and notification open a SQL connection.</p>
+<p>Packages sit under <code>lk.ousl.shield</code> with the segments discovery, gateway, policy, intake, assessment, record, notification, and status. Each service has <code>controller</code>, <code>service</code>, <code>model</code>, <code>dto</code>, <code>repository</code>, <code>exception</code>, <code>client</code>, and <code>config</code>. Policy, record, and notification open a SQL connection to their own database. The gateway opens one connection to the same <code>notificationdb</code>, and stores the desk users there.</p>
 
 <h2>Path of one photograph</h2>
 <ol>
-  <li>The app posts the policy number and the photo to the gateway. The gateway forwards the multipart body to intake. The photo limit is 7 MB.</li>
+  <li>The caller signs in on the gateway, then posts the policy number and the photo. The gateway checks the bearer token and forwards the multipart body to intake. The photo limit is 7 MB.</li>
   <li>Intake asks policy-service. A lapsed policy returns 409 before any object or row is written.</li>
   <li>Intake stores the image at <code>claims/{year}/{month}/{claimId}.jpg</code> in <code>shield-claim-images</code>.</li>
   <li>Intake asks the record service to commit a row with status QUEUED. That commit finishes before the HTTP response.</li>
@@ -194,7 +194,7 @@
 
 <h2>Stored data</h2>
 <p>Policy rows, in <code>policydb</code>: policy number, holder name, vehicle registration, status ACTIVE or LAPSED, cover limit, deductible. When the table is empty the seeder inserts <code>SM-10001</code> A. Perera, ACTIVE, <code>WP-CAB-1001</code>, cover 5000000, deductible 25000, and <code>SM-10002</code> N. Silva, LAPSED, <code>WP-CAB-1002</code>, cover 3000000, deductible 25000. Claims have no seed. A claim exists only after <code>POST /api/claims</code>.</p>
-<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, createdAt, updatedAt. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The app learns the outcome by polling claim status, not by waiting on SNS.</p>
+<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, createdAt, updatedAt. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The same database holds the <code>users</code> table: user id, full name, password hash, last accessed, and created at. The five rows are Thasneem, Ashan, Fazna, Anushath, and Zazna, inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. The desk learns a claim outcome by polling status. SNS is the notice to the topic, and the page does not wait on it.</p>
 <table>
   <thead><tr><th>Queue</th><th>Producer</th><th>Consumer</th></tr></thead>
   <tbody>
@@ -218,10 +218,12 @@
 
 <p class="kicker">03</p>
 <h1>Endpoints</h1>
-<p>The UI talks only to the gateway. Local base URL <code>http://localhost:8080</code>. Lab base URL, account 1, Thasneem: <code>http://3.104.193.200:8080</code>. Record, assessment, and notification are not on the gateway.</p>
+<p>The desk is served by the gateway at <code>/</code>. Local base URL <code>http://localhost:8080</code>. Lab base URL, account 1, Thasneem: <code>http://3.104.193.200:8080</code>. Record, assessment, and notification are not on the gateway. <code>GET /api/csrf</code> and <code>POST /api/login</code> are answered by the gateway. The six rows below require <code>Authorization: Bearer</code>. A POST also sends the <code>XSRF-TOKEN</code> cookie and the <code>X-XSRF-TOKEN</code> header. A call without a token returns 401. A POST without the cookie returns 403. Service-to-service calls do not send the token.</p>
 <table>
   <thead><tr><th>Call</th><th>Forwards to</th><th>Result</th></tr></thead>
   <tbody>
+    <tr><td><code>GET /api/csrf</code></td><td>gateway</td><td>Header name, token, and an <code>XSRF-TOKEN</code> cookie</td></tr>
+    <tr><td><code>POST /api/login</code></td><td>gateway</td><td>JSON <code>userId</code> and <code>password</code>. Returns token, user id, and full name. 401 if the user or the password does not match. Token lasts eight hours</td></tr>
     <tr><td><code>GET /api/policies</code></td><td>policy-service</td><td>Every policy holder</td></tr>
     <tr><td><code>POST /api/policies</code></td><td>policy-service</td><td>201 and the stored row. 409 if the number exists. 400 if a field is missing, the number is longer than 32 characters, or status is not ACTIVE or LAPSED</td></tr>
     <tr><td><code>GET /api/policies/{policyNumber}</code></td><td>policy-service</td><td>One holder. 404 if unknown. Intake accepts a claim only when status is ACTIVE</td></tr>
@@ -230,13 +232,17 @@
     <tr><td><code>GET /api/claims/{claimId}</code></td><td>claims-status-service</td><td>One claim. Poll until NOTIFIED</td></tr>
   </tbody>
 </table>
-<pre>curl http://3.104.193.200:8080/api/policies
-curl -H 'Content-Type: application/json' \
+<pre>CSRF=$(curl -s -c cookies.txt -b cookies.txt http://3.104.193.200:8080/api/csrf | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H 'Content-Type: application/json' \
+  -d '{"userId":"Thasneem","password":"password"}' http://3.104.193.200:8080/api/login
+curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/policies
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
   -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://3.104.193.200:8080/api/policies
-curl -F policyNumber=SM-10001 -F photo=@crash.jpg http://3.104.193.200:8080/api/claims
-curl http://3.104.193.200:8080/api/claims
-curl http://3.104.193.200:8080/api/claims/&lt;claimId&gt;</pre>
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer &lt;token&gt;" \
+  -F policyNumber=SM-10001 -F photo=@crash.jpg http://3.104.193.200:8080/api/claims
+curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/claims
+curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/claims/&lt;claimId&gt;</pre>
 <p>A developer can also call <code>GET /api/gateway/routes</code> (the six UI routes) and <code>GET /api/gateway/services/{serviceId}</code> on port 8080, and open Eureka at port 8761. <code>GET /api/registry</code> on 8761 is a short description of discovery. <code>GET /actuator/health</code> is on every process.</p>
 <table>
   <thead><tr><th>Internal call</th><th>Port</th><th>Who uses it</th></tr></thead>
@@ -250,7 +256,7 @@ curl http://3.104.193.200:8080/api/claims/&lt;claimId&gt;</pre>
     <tr><td><code>GET /api/policies</code> and <code>GET /api/policies/{policyNumber}</code></td><td>8082</td><td>Direct policy read. Intake calls <code>http://policy-service:8082</code> inside Compose, and Ashan’s public address in the lab</td></tr>
   </tbody>
 </table>
-<p>Order a UI can rely on: list or register holders, upload and keep the claim id from the 202, list claims, then poll one claim until NOTIFIED. Each service registers with Eureka using <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance. With the <code>aws</code> profile, Eureka publishes <code>EUREKA_INSTANCE_IP_ADDRESS</code>, which must be the instance public IP. A <code>172.x</code> address means the other accounts cannot call that service.</p>
+<p>Order the desk follows: load the CSRF cookie, sign in, list or register holders, upload and keep the claim id from the 202, list claims every two seconds, and highlight a row whose status changed. Each service registers with Eureka using <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance. With the <code>aws</code> profile, Eureka publishes <code>EUREKA_INSTANCE_IP_ADDRESS</code>, which must be the instance public IP. A <code>172.x</code> address means the other accounts cannot call that service.</p>
 
 <p class="kicker">04</p>
 <h1>The five accounts</h1>
@@ -273,7 +279,7 @@ curl http://3.104.193.200:8080/api/claims/&lt;claimId&gt;</pre>
   <li>Account 5 starts after the record address and the key exist.</li>
   <li>Account 1 starts notification last, after the record address and the topic ARN exist.</li>
 </ol>
-<p>The finish line is a photo posted to <code>http://3.104.193.200:8080/api/claims</code> that returns 202, then a poll that reaches NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims.</p>
+<p>The finish line is the desk at <code>http://3.104.193.200:8080</code>. Sign in as one of the five names with password <code>password</code>. A photo posted to <code>/api/claims</code> returns 202, then a poll reaches NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims. Both need the bearer token.</p>
 
 <h2>Every EC2 host</h2>
 <p>Amazon Linux 2023, t3.micro, a public IPv4 address. A t3.micro cannot compile the images. Build on a laptop or in GitHub Actions, then pull.</p>
@@ -335,10 +341,10 @@ aws sns create-topic --name shield-claim-notifications</pre>
 </table>
 
 <h2>Account 1 — Thasneem, 3.104.193.200</h2>
-<p>Containers: discovery 8761, gateway 8080, notification 8086. Create <code>shield-notify</code> and both secrets before notification starts. Discovery and the gateway can start earlier.</p>
+<p>Containers: discovery 8761, gateway 8080, notification 8086. Create <code>shield-notify</code> and both secrets before the gateway starts. The gateway and notification share <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>. The gateway creates the <code>users</code> table in that database. Discovery can start before the database exists.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
-<p>After accounts 3 and 4 are up, run the same compose file without the service names so notification starts too. <code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>SNS_TOPIC_ARN</code> is the topic above. Done when Eureka lists the other five services on public IPs, <code>curl http://3.104.193.200:8080/api/policies</code> lists holders, <code>/api/policies/SM-10001</code> is ACTIVE, <code>/api/claims</code> lists claims, and an upload returns 202 and later reaches NOTIFIED.</p>
+<p>After accounts 3 and 4 are up, run the same compose file without the service names so notification starts too. <code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>SNS_TOPIC_ARN</code> is the topic above. Done when Eureka lists the other five services on public IPs, the desk at port 8080 accepts a sign-in, <code>GET /api/policies</code> with the bearer token lists holders, <code>/api/policies/SM-10001</code> is ACTIVE, <code>/api/claims</code> lists claims, and an upload returns 202 and later reaches NOTIFIED.</p>
 
 <h2>Account 2 — Ashan, 52.63.44.214</h2>
 <p><code>policy-service</code> on 8082. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>POLICY_DB_SECRET</code> is <code>policy_db_credentials</code>. The <code>shield-lab</code> key is not placed in this container.</p>
@@ -359,7 +365,7 @@ docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d
 <p>Done when both services are UP on 8084 and 8085 and a poll through account 1 reaches NOTIFIED with a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
 
 <h2>Who pulls again</h2>
-<p>A new image must be built and pushed before a host pulls it. For the list endpoints only, pull <code>api-gateway</code> on account 1, <code>policy-service</code> on account 2, <code>claims-record-service</code> on account 3, and <code>claims-status-service</code> on account 5. Intake does not change for those two calls. For the Secrets Manager change as well, also pull notification on account 1, intake on account 4, and assessment on account 5. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
+<p>A new image must be built and pushed before a host pulls it. Sign-in, the desk, and the users table are in the <code>api-gateway</code> image. Account 4 pushes that image. Account 1 pulls it and recreates the gateway with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>. No new database, secret, or security group. Accounts 2, 3, and 5 keep their current containers for this change. For the earlier list endpoints, also pull <code>policy-service</code> on account 2, <code>claims-record-service</code> on account 3, and <code>claims-status-service</code> on account 5. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
 
 <h2>What each account sends</h2>
 <table>

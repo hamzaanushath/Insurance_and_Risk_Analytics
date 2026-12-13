@@ -82,8 +82,8 @@ Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SONAR_TOKEN`.
 | Document | Contents |
 | --- | --- |
 | [Shield-Mutual-Architecture-Diagram.pdf](docs/Shield-Mutual-Architecture-Diagram.pdf) | Five accounts, eight services, shared AWS, Eureka, async flow, secrets |
-| [Shield-Mutual-API-Request-Flow.pdf](docs/Shield-Mutual-API-Request-Flow.pdf) | API call map and numbered request flow for one photograph |
-| [Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf) | Public gateway routes, internal ports, curl examples |
+| [Shield-Mutual-API-Request-Flow.pdf](docs/Shield-Mutual-API-Request-Flow.pdf) | API call map and numbered request flow, after sign-in |
+| [Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf) | Desk sign-in, bearer token, CSRF, the six routes, internal ports |
 | [Shield-Mutual-Five-Account-Setup.pdf](docs/Shield-Mutual-Five-Account-Setup.pdf) | Per-account setup, RDS, security groups |
 | [Shield-Mutual-Inbound-Rules.pdf](docs/Shield-Mutual-Inbound-Rules.pdf) | Inbound ports by account, name, and IP |
 | [Shield-Mutual-Auto-Claims-Architecture.pdf](docs/Shield-Mutual-Auto-Claims-Architecture.pdf) | Full architecture and DevSecOps proposal |

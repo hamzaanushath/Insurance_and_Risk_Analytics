@@ -1,6 +1,6 @@
 # Account 1 — Front door and notices
 
-You run three containers. You create one RDS instance, `notificationdb`, for the notification container. You do not create a bucket, a queue, or a topic.
+You run three containers. You create one RDS instance, `notificationdb`. Notification stores notices there. The gateway stores the five desk users in the same database, table `users`. You do not create a second database, a bucket, a queue, or a topic.
 
 | Container | Port | Who may connect |
 |---|---|---|
@@ -8,7 +8,7 @@ You run three containers. You create one RDS instance, `notificationdb`, for the
 | api-gateway | 8080 | The internet. This is the only URL a marker uses. |
 | notification-service | 8086 | No inbound rule. It calls out to the record service, the estimated queue, and the topic. |
 
-Do the [shared EC2 and Docker setup](README.md) first. Start discovery and the gateway as soon as the images exist. Create `notificationdb` before you start the notification container. Leave that container stopped until account 3 has sent its EC2 address and account 4 has sent the access key and the topic ARN.
+Do the [shared EC2 and Docker setup](README.md) first. Start discovery as soon as the images exist. Create `notificationdb` and the secret before you start the gateway. Leave notification stopped until account 3 has sent its EC2 address and account 4 has sent the access key and the topic ARN.
 
 ## Security group `shield-front`
 
@@ -84,7 +84,7 @@ jdbc:postgresql://database-1.c3kk8symys12.ap-southeast-2.rds.amazonaws.com:5432/
 
 ## Start
 
-Discovery and the gateway can start before the database URL is known. Notification fails until `NOTIFICATION_DB_URL` is real and the secret `notification_db_credentials` exists, so fill those in before the last command.
+Discovery can start before the database URL is known. The gateway and notification both need `NOTIFICATION_DB_URL` and the secret `notification_db_credentials`. The gateway creates the `users` table and will not sign anyone in until that database answers. Fill the URL and the secret in before starting the gateway. Leave notification stopped until account 3 has sent its address and account 4 has sent the key and the topic ARN.
 
 ```bash
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
@@ -102,10 +102,11 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 ## Done when
 
 - `http://<PUBLIC_IP>:8761` lists `POLICY-SERVICE`, `CLAIMS-RECORD-SERVICE`, `CLAIMS-INTAKE-SERVICE`, `CLAIMS-STATUS-SERVICE`, and `DAMAGE-ASSESSMENT-SERVICE`, each with a public IP.
-- `curl http://3.104.193.200:8080/api/policies` lists the holders after account 2 is up.
-- `curl http://3.104.193.200:8080/api/policies/SM-10001` returns the seeded holder.
-- `curl http://3.104.193.200:8080/api/claims` lists every claim.
-- A photo upload to `http://<PUBLIC_IP>:8080/api/claims` returns `202`, and the later poll reaches `NOTIFIED`.
+- The desk at `http://3.104.193.200:8080` accepts Thasneem, Ashan, Fazna, Anushath, or Zazna, with password `password`.
+- After sign-in, `GET /api/policies` with `Authorization: Bearer` lists the holders once account 2 is up.
+- `GET /api/policies/SM-10001` returns the seeded holder.
+- `GET /api/claims` lists every claim.
+- A photo upload to `POST /api/claims`, with the bearer token and the CSRF cookie from `GET /api/csrf`, returns `202`, and the later poll reaches `NOTIFIED`.
 
 ## Send to the group
 
