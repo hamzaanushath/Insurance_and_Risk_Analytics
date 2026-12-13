@@ -120,8 +120,13 @@ On account 1's Eureka page, `CLAIMS-INTAKE-SERVICE` is UP at `<your public IP>:8
 An upload through the gateway returns `202`:
 
 ```bash
-curl -F policyNumber=SM-10001 -F photo=@photo.jpg http://<account-1-public-ip>:8080/api/claims
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
+  -H "Authorization: Bearer <token>" \
+  -F policyNumber=SM-10001 -F photo=@photo.jpg \
+  http://<account-1-public-ip>:8080/api/claims
 ```
+
+`$CSRF` comes from `GET /api/csrf` and `<token>` comes from `POST /api/login`. The endpoint guide has both curls.
 
 ## Send to the group
 

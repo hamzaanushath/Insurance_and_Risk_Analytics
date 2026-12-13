@@ -18,18 +18,18 @@
   }
   header h1 { margin: 0 0 4pt; font-size: 16pt; font-weight: 600; }
   header p { margin: 0; font-size: 9pt; color: #C4A36A; letter-spacing: 0.06em; }
-  .diagram { background: #fff; border: 1px solid #D8D0C4; padding: 8pt; margin-bottom: 10pt; }
-  svg { width: 100%; height: auto; display: block; }
-  .legend { display: flex; flex-wrap: wrap; gap: 12pt; font-size: 8pt; margin-top: 8pt; }
+  .diagram { background: #fff; border: 1px solid #D8D0C4; padding: 8pt; margin-bottom: 6pt; }
+  svg { width: 100%; height: 145mm; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12pt; font-size: 8pt; margin-top: 2pt; }
   .legend span { display: inline-flex; align-items: center; gap: 5pt; }
   .sw { width: 14pt; height: 8pt; border-radius: 2pt; }
-  .foot { font-size: 7.5pt; color: #6A6258; margin-top: 6pt; }
+  .foot { font-size: 7.5pt; color: #6A6258; margin: 2pt 0 0; }
   text { font-family: "Avenir Next", Helvetica, Arial, sans-serif; }
 </style>
 </head>
 <body>
 <header>
-  <p>SHIELD MUTUAL INSURANCE · EEI6369 · SM-CLAIMS-ARCH-002</p>
+  <p>SHIELD MUTUAL INSURANCE · EEI6369 · SM-CLAIMS-ARCH-002 · 13 December 2026</p>
   <h1>Five-account architecture — AI auto claims engine</h1>
 </header>
 
@@ -47,7 +47,7 @@
 
   <!-- External -->
   <rect x="40" y="28" width="110" height="40" rx="6" fill="#fff" stroke="#0E1C2F"/>
-  <text x="95" y="52" text-anchor="middle" fill="#0E1C2F" font-size="11" font-weight="600">Policyholder UI</text>
+  <text x="95" y="52" text-anchor="middle" fill="#0E1C2F" font-size="11" font-weight="600">Sign-in desk</text>
   <line x1="150" y1="48" x2="198" y2="48" stroke="#C4A36A" stroke-width="2" marker-end="url(#arr)"/>
   <text x="168" y="42" font-size="8" fill="#6A6258">Internet</text>
   <rect x="200" y="24" width="200" height="48" rx="6" fill="#0E1C2F" stroke="#C4A36A" stroke-width="2"/>
@@ -81,12 +81,13 @@
     <rect x="24" y="138" width="142" height="34" rx="4" fill="#E8EEF4" stroke="#2A5A8A"/>
     <text x="95" y="158" text-anchor="middle" font-size="8" font-weight="600">discovery-server :8761</text>
     <rect x="24" y="178" width="142" height="34" rx="4" fill="#0E1C2F" stroke="#C4A36A"/>
-    <text x="95" y="198" text-anchor="middle" font-size="8" fill="#F4F0E8" font-weight="600">api-gateway :8080</text>
+    <text x="95" y="192" text-anchor="middle" font-size="8" fill="#F4F0E8" font-weight="600">api-gateway :8080</text>
+    <text x="95" y="204" text-anchor="middle" font-size="7" fill="#C4A36A">desk · JWT on six routes</text>
     <rect x="24" y="218" width="142" height="34" rx="4" fill="#fff" stroke="#D8D0C4"/>
     <text x="95" y="235" text-anchor="middle" font-size="8">notification :8086</text>
     <text x="95" y="248" text-anchor="middle" font-size="7" fill="#8C7044">no inbound</text>
     <rect x="24" y="262" width="142" height="28" rx="4" fill="#F4F0E8" stroke="#0E1C2F"/>
-    <text x="95" y="280" text-anchor="middle" font-size="7.5">RDS notificationdb</text>
+    <text x="95" y="280" text-anchor="middle" font-size="7.5">notificationdb · users</text>
     <text x="95" y="318" text-anchor="middle" font-size="7" fill="#6A6258">Secrets: notification_db_credentials,</text>
     <text x="95" y="330" text-anchor="middle" font-size="7" fill="#6A6258">app_aws_credentials</text>
   </g>
@@ -199,6 +200,5 @@
   <span><i class="sw" style="background:transparent;border:1px dashed #8C7044"></i> Eureka path</span>
   <span><i class="sw" style="background:#C4A36A"></i> Sync / async flow</span>
 </div>
-<p class="foot">12 December 2026 · Region ap-southeast-2 · Secrets Manager holds database passwords and app_aws_credentials; instance roles read secrets at startup.</p>
 </body>
 </html>

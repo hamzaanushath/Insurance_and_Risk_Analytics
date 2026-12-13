@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shield Mutual — Database report update</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body {
+    margin: 0; color: #1C2430;
+    font-family: "Iowan Old Style", Palatino, Georgia, serif;
+    font-size: 11pt; line-height: 1.45;
+  }
+  h1, h2, table, .kicker {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .kicker { font-size: 8pt; letter-spacing: 0.16em; text-transform: uppercase; color: #8C7044; font-weight: 600; margin: 0 0 4pt; }
+  h1 { font-size: 18pt; color: #0E1C2F; margin: 0 0 8pt; }
+  h2 { font-size: 13pt; color: #16324A; margin: 14pt 0 4pt; }
+  p { margin: 0 0 8pt; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9.5pt; }
+  table { width: 100%; border-collapse: collapse; font-family: "Avenir Next", Helvetica, sans-serif; font-size: 9.5pt; }
+  th { text-align: left; background: #0E1C2F; color: #F4F0E8; padding: 5pt 6pt; }
+  td { padding: 4pt 6pt; border-bottom: 0.6pt solid #E6E0D6; vertical-align: top; }
+</style>
+</head>
+<body>
+<p class="kicker">EEI6369 · Update to the 9 December snapshot</p>
+<h1>Desk users in notificationdb</h1>
+<p>The 9 December snapshot listed three application tables. The gateway now creates a fourth table in the same <code>notificationdb</code>. No new database is created. Notification-service still owns <code>notifications</code>. The gateway owns <code>users</code>.</p>
+<h2>public.users</h2>
+<p>Rows are inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. A successful <code>POST /api/login</code> sets last accessed. There is no endpoint that adds or removes a user.</p>
+<table>
+  <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>user_id</td><td>varchar(32)</td><td>no</td><td>Primary key. Thasneem, Ashan, Fazna, Anushath, Zazna</td></tr>
+    <tr><td>full_name</td><td>varchar</td><td>no</td><td>Same as the user id for the seeded rows</td></tr>
+    <tr><td>password_hash</td><td>varchar(80)</td><td>no</td><td>BCrypt hash of the typed password</td></tr>
+    <tr><td>last_accessed_at</td><td>timestamptz</td><td>yes</td><td>Null until the first successful login</td></tr>
+    <tr><td>created_at</td><td>timestamptz</td><td>no</td><td>Set when the row is seeded</td></tr>
+  </tbody>
+</table>
+<p>Locally the gateway uses <code>jdbc:postgresql://localhost:5433/notificationdb</code>. On account 1 it uses the existing <code>NOTIFICATION_DB_URL</code> and the secret <code>notification_db_credentials</code>. Policy registration stays <code>POST /api/policies</code> on the gateway, and that call now requires the bearer token from login.</p>
+<p>13 December 2026</p>
+</body>
+</html>

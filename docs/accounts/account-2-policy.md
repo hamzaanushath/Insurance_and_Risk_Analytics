@@ -71,10 +71,10 @@ On account 1's Eureka page, `POLICY-SERVICE` is UP at `<your public IP>:8082`.
 From account 1:
 
 ```bash
-curl http://<account-1-public-ip>:8080/api/policies/SM-10001
+curl -H "Authorization: Bearer <token>" http://<account-1-public-ip>:8080/api/policies/SM-10001
 ```
 
-The body has `"status":"ACTIVE"`.
+The token comes from `POST /api/login` on port 8080. The body has `"status":"ACTIVE"`.
 
 ## Send to the group
 

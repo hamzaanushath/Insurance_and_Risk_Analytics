@@ -19,6 +19,8 @@
   var backdrop = document.getElementById("backdrop");
   var dialogTitle = document.getElementById("dialog-title");
   var dialogBody = document.getElementById("dialog-body");
+  var photo = document.getElementById("photo");
+  var photoImg = document.getElementById("photo-img");
 
   function money(value) {
     var amount = Number(value);
@@ -47,7 +49,7 @@
   }
 
   async function loadCsrf() {
-    var response = await fetch("/api/csrf");
+    var response = await fetch("/api/csrf", { credentials: "same-origin" });
     if (!response.ok) return;
     var body = await response.json();
     csrfHeader = body.headerName || csrfHeader;
@@ -56,11 +58,14 @@
 
   async function api(path, options) {
     var opts = options || {};
+    var method = (opts.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") await loadCsrf();
     var headers = Object.assign({}, opts.headers || {});
     if (csrfToken) headers[csrfHeader] = csrfToken;
     if (token) headers.Authorization = "Bearer " + token;
     var response = await fetch(path, {
-      method: opts.method || "GET",
+      method: method,
+      credentials: "same-origin",
       headers: headers,
       body: opts.body
     });
@@ -74,10 +79,51 @@
   async function readError(response) {
     try {
       var body = await response.json();
-      return body.message || "The request was not accepted.";
+      return body.message || body.detail || body.error || "The request was not accepted.";
     } catch (ex) {
       return "The request was not accepted.";
     }
+  }
+
+  function holderFor(policyNumber) {
+    return policies.find(function (policy) { return policy.policyNumber === policyNumber; });
+  }
+
+  function claimsFor(policyNumber) {
+    return claims.filter(function (claim) { return claim.policyNumber === policyNumber; });
+  }
+
+  function openPhoto(url) {
+    if (!url) return;
+    photoImg.src = url;
+    photo.hidden = false;
+  }
+
+  function closePhoto() {
+    photo.hidden = true;
+    photoImg.removeAttribute("src");
+  }
+
+  function thumbnail(url) {
+    if (!url) {
+      var empty = document.createElement("span");
+      empty.className = "pending";
+      empty.textContent = "No photo";
+      return empty;
+    }
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "thumb-btn";
+    button.setAttribute("aria-label", "View photograph");
+    var image = document.createElement("img");
+    image.src = url;
+    image.alt = "";
+    button.append(image);
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      openPhoto(url);
+    });
+    return button;
   }
 
   function closeDialog() { backdrop.hidden = true; }
@@ -138,16 +184,18 @@
       var item = document.createElement("li");
       var button = document.createElement("button");
       button.type = "button";
-      button.className = "row" + (policy.policyNumber === hotPolicy ? " row-hot" : "");
-      button.innerHTML = "";
+      button.className = "row holder-row" + (policy.policyNumber === hotPolicy ? " row-hot" : "");
       var number = document.createElement("span");
       number.className = "id";
       number.textContent = policy.policyNumber;
       var name = document.createElement("span");
       name.textContent = policy.holderName;
+      var vehicle = document.createElement("span");
+      vehicle.className = "muted";
+      vehicle.textContent = policy.vehicleRegistration || "—";
       var status = document.createElement("span");
       status.textContent = policy.status;
-      button.append(number, name, status);
+      button.append(number, name, vehicle, status);
       button.addEventListener("click", function () { showPolicy(policy); });
       item.append(button);
       policyList.append(item);
@@ -165,34 +213,56 @@
     }
     claims.forEach(function (claim) {
       var item = document.createElement("li");
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "row" + (claim.claimId === hotClaim ? " row-hot" : "");
-      var number = document.createElement("span");
-      number.className = "id";
-      number.textContent = claim.policyNumber;
-      var status = document.createElement("span");
-      status.textContent = claim.status;
-      var severity = document.createElement("span");
-      severity.className = "muted";
-      severity.textContent = claim.severity || "—";
-      button.append(number, status, severity);
-      button.addEventListener("click", function () { showClaim(claim); });
-      item.append(button);
+      item.append(claimLine(claim, claim.claimId === hotClaim));
       claimList.append(item);
     });
   }
 
+  function claimLine(claim, hot) {
+    var line = document.createElement("div");
+    line.className = "claim-line" + (hot ? " row-hot" : "");
+    line.tabIndex = 0;
+    var text = document.createElement("span");
+    var holder = holderFor(claim.policyNumber);
+    var title = document.createElement("span");
+    title.className = "id";
+    title.textContent = claim.policyNumber + (holder ? " · " + holder.holderName : "");
+    var meta = document.createElement("span");
+    meta.className = "muted";
+    meta.textContent = [claim.status, claim.severity, claim.costBand].filter(Boolean).join(" · ");
+    text.append(title, document.createElement("br"), meta);
+    line.append(thumbnail(claim.imageUrl), text);
+    line.addEventListener("click", function () { showClaim(claim); });
+    line.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") showClaim(claim);
+    });
+    return line;
+  }
+
   function showPolicy(policy) {
     var wrap = document.createElement("div");
+    wrap.dataset.policyNumber = policy.policyNumber;
     wrap.append(details([
-      ["Number", policy.policyNumber],
-      ["Holder", policy.holderName],
+      ["Policy number", policy.policyNumber],
+      ["Full name", policy.holderName],
       ["Vehicle", policy.vehicleRegistration],
       ["Status", policy.status],
-      ["Cover", money(policy.coverLimit)],
+      ["Cover limit", money(policy.coverLimit)],
       ["Deductible", money(policy.deductible)]
     ]));
+    var heading = document.createElement("p");
+    heading.className = "section-label";
+    heading.textContent = "Claims";
+    wrap.append(heading);
+    var owned = claimsFor(policy.policyNumber);
+    if (!owned.length) {
+      var none = document.createElement("p");
+      none.className = "empty";
+      none.textContent = "No claims for this holder yet.";
+      wrap.append(none);
+    } else {
+      owned.forEach(function (claim) { wrap.append(claimLine(claim, claim.claimId === hotClaim)); });
+    }
     wrap.append(actions());
     openDialog(policy.holderName, wrap);
   }
@@ -200,27 +270,35 @@
   function showClaim(claim) {
     var wrap = document.createElement("div");
     wrap.dataset.claimId = claim.claimId;
+    var holder = holderFor(claim.policyNumber);
     wrap.append(details([
-      ["Claim", claim.claimId],
-      ["Policy", claim.policyNumber],
+      ["Policy number", claim.policyNumber],
+      ["Full name", holder ? holder.holderName : ""],
+      ["Vehicle", holder ? holder.vehicleRegistration : ""],
       ["Status", claim.status],
       ["Severity", claim.severity],
-      ["Cost band", claim.costBand],
-      ["Photo", claim.status === "NOTIFIED" ? "Link ready for 15 minutes" : "Waiting for assessment"]
+      ["Cost band", claim.costBand]
     ]));
     if (claim.imageUrl) {
-      var link = document.createElement("p");
-      link.className = "sub";
-      var anchor = document.createElement("a");
-      anchor.href = claim.imageUrl;
-      anchor.textContent = "Open photo";
-      anchor.target = "_blank";
-      anchor.rel = "noopener";
-      link.append(anchor);
-      wrap.append(link);
+      var preview = document.createElement("button");
+      preview.type = "button";
+      preview.className = "preview";
+      preview.setAttribute("aria-label", "View photograph");
+      var image = document.createElement("img");
+      image.src = claim.imageUrl;
+      image.alt = "Claim photograph";
+      preview.append(image);
+      preview.addEventListener("click", function () { openPhoto(claim.imageUrl); });
+      wrap.append(preview);
+    } else {
+      var waiting = document.createElement("p");
+      waiting.className = "empty";
+      waiting.textContent = "Photograph appears here after assessment.";
+      wrap.append(waiting);
     }
     wrap.append(actions());
-    openDialog("Claim " + claim.policyNumber, wrap);
+    var title = holder ? holder.holderName : claim.policyNumber;
+    openDialog(title, wrap);
   }
 
   async function refreshPolicies() {
@@ -243,9 +321,14 @@
     next.forEach(function (claim) { knownStatus[claim.claimId] = claim.status; });
     claims = next;
     renderClaims();
-    if (!backdrop.hidden && dialogBody.firstChild && dialogBody.firstChild.dataset.claimId === hotClaim) {
-      var open = claims.find(function (claim) { return claim.claimId === hotClaim; });
-      if (open) showClaim(open);
+    if (!backdrop.hidden && dialogBody.firstChild && hotClaim) {
+      var openClaim = claims.find(function (claim) { return claim.claimId === hotClaim; });
+      if (dialogBody.firstChild.dataset.claimId === hotClaim && openClaim) showClaim(openClaim);
+      var openPolicy = dialogBody.firstChild.dataset.policyNumber;
+      if (openPolicy && openClaim && openClaim.policyNumber === openPolicy) {
+        var holder = holderFor(openPolicy);
+        if (holder) showPolicy(holder);
+      }
     }
   }
 
@@ -270,8 +353,8 @@
           holderName: name.input.value.trim(),
           vehicleRegistration: vehicle.input.value.trim(),
           status: "ACTIVE",
-          coverLimit: cover.input.value.trim(),
-          deductible: deductible.input.value.trim()
+          coverLimit: Number(cover.input.value.trim()),
+          deductible: Number(deductible.input.value.trim())
         })
       });
       if (!response.ok) {
@@ -347,6 +430,7 @@
     headers[csrfHeader] = csrfToken;
     var response = await fetch("/api/login", {
       method: "POST",
+      credentials: "same-origin",
       headers: headers,
       body: JSON.stringify({
         userId: document.getElementById("user-id").value.trim(),
@@ -365,6 +449,15 @@
     showDesk();
   });
 
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    if (!photo.hidden) closePhoto();
+    else if (!backdrop.hidden) closeDialog();
+  });
+  document.getElementById("photo-close").addEventListener("click", closePhoto);
+  photo.addEventListener("click", function (event) {
+    if (event.target === photo) closePhoto();
+  });
   document.getElementById("sign-out").addEventListener("click", showLogin);
   document.getElementById("add-policy").addEventListener("click", addPolicy);
   document.getElementById("add-claim").addEventListener("click", addClaim);
