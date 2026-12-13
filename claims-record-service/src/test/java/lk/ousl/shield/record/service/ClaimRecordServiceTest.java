@@ -32,12 +32,14 @@ class ClaimRecordServiceTest {
     void createIsIdempotentForTheSameClaimId() {
         UUID claimId = UUID.randomUUID();
         ClaimRecord existing = new ClaimRecord(claimId, "SM-10001", "shield-claim-images", "claims/2026/12/" + claimId + ".jpg", Instant.parse("2026-12-09T08:00:00Z"));
+        existing.assignClaimNumber("CLM-10001");
         when(claims.findById(claimId)).thenReturn(Optional.of(existing));
 
         var response = new ClaimRecordService(claims).create(new CreateClaimRequest(
                 claimId, "SM-10001", "shield-claim-images", existing.getS3Key(), existing.getSubmittedAt()));
 
         assertThat(response.status()).isEqualTo(ClaimStatus.QUEUED);
+        assertThat(response.claimNumber()).isEqualTo("CLM-10001");
         verify(claims, never()).save(any());
     }
 
@@ -52,6 +54,7 @@ class ClaimRecordServiceTest {
                 claimId, "SM-10001", "shield-claim-images", "claims/a.jpg", submitted));
 
         assertThat(response.claimId()).isEqualTo(claimId);
+        assertThat(response.claimNumber()).isEqualTo("CLM-10001");
         assertThat(response.policyNumber()).isEqualTo("SM-10001");
         assertThat(response.s3Key()).isEqualTo("claims/a.jpg");
         assertThat(response.status()).isEqualTo(ClaimStatus.QUEUED);
@@ -69,6 +72,7 @@ class ClaimRecordServiceTest {
 
         assertThat(response).hasSize(1);
         assertThat(response.get(0).claimId()).isEqualTo(claimId);
+        assertThat(response.get(0).claimNumber()).isEqualTo("CLM-10001");
         assertThat(response.get(0).status()).isEqualTo(ClaimStatus.QUEUED);
     }
 

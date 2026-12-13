@@ -373,7 +373,7 @@
 </ol>
 <div class="callout">
   <p class="label">Finish line</p>
-  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo, the id, and the submitted time at once. <code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
+  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo, the claim number such as <code>CLM-10001</code>, and the submitted time at once. The UUID stays off the page. <code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
   <p>Account 4 builds and pushes the images. Pull <code>api-gateway</code> on account 1, <code>claims-record-service</code> on account 3, <code>claims-intake-service</code> on account 4, and <code>claims-status-service</code> on account 5. Leave policy, notification, assessment, and discovery on their current images. No new database, secret, or security group.</p>
 </div>
 
@@ -450,7 +450,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
   <li>The desk at <code>http://&lt;PUBLIC_IP&gt;:8080</code> accepts Thasneem, Ashan, Fazna, Anushath, or Zazna, with password <code>password</code>.</li>
   <li>After sign-in, <code>GET /api/policies/SM-10001</code> with the bearer token returns the seeded holder once account 2 is up.</li>
   <li>A photo upload to port 8080, with the bearer token, returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo at once. A later notice shows the claim as <code>NOTIFIED</code>.</li>
-  <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending, and each row includes the claim id and submitted time.</li>
+  <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending, and each row shows the claim number and submitted time. The UUID stays off the page.</li>
 </ul>
 <p>Send your EC2 public IP to the group. The other four accounts use it as <code>DISCOVERY_PUBLIC_IP</code>.</p>
 </section>

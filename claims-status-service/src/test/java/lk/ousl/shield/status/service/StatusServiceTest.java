@@ -27,7 +27,7 @@ class StatusServiceTest {
         UUID claimId = UUID.randomUUID();
         Instant submittedAt = Instant.parse("2026-12-13T08:15:00Z");
         when(records.get(claimId)).thenReturn(new StoredClaim(
-                claimId, "SM-10001", "claims/a.jpg", "ESTIMATED", "MODERATE", "LKR 75000-200000", submittedAt));
+                claimId, "CLM-10001", "SM-10001", "claims/a.jpg", "ESTIMATED", "MODERATE", "LKR 75000-200000", submittedAt));
         when(images.presign("claims/a.jpg")).thenReturn("https://photos.example/claims/a.jpg");
 
         var response = new StatusService(records, images).get(claimId);
@@ -36,6 +36,7 @@ class StatusServiceTest {
         assertThat(response.costBand()).isEqualTo("LKR 75000-200000");
         assertThat(response.imageUrl()).contains("claims/a.jpg");
         assertThat(response.submittedAt()).isEqualTo(submittedAt);
+        assertThat(response.claimNumber()).isEqualTo("CLM-10001");
     }
 
     @Test
@@ -43,7 +44,7 @@ class StatusServiceTest {
         UUID claimId = UUID.randomUUID();
         Instant submittedAt = Instant.parse("2026-12-13T08:15:00Z");
         when(records.list()).thenReturn(List.of(new StoredClaim(
-                claimId, "SM-10001", "claims/a.jpg", "QUEUED", null, null, submittedAt)));
+                claimId, "CLM-10001", "SM-10001", "claims/a.jpg", "QUEUED", null, null, submittedAt)));
         when(images.presign("claims/a.jpg")).thenReturn("https://photos.example/claims/a.jpg");
 
         var response = new StatusService(records, images).list();

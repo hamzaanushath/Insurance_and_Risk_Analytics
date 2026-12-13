@@ -48,7 +48,7 @@ curl -H "Authorization: Bearer <token>" http://localhost:8080/api/claims/<claimI
 curl -H "Authorization: Bearer <token>" http://localhost:8080/api/notifications
 ```
 
-The upload returns `202` with a `claimId`, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo, the id, and the submitted time on the new row. The claims list is newest submitted time first, then claim id descending. It then reads `GET /api/notifications` about every 3 seconds. A new notice loads only that claim, marks the row gold, and fades the gold after 10 seconds. Refresh reloads the whole claims list. A lapsed policy returns `409` and nothing is stored. The full call list is in [docs/Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf).
+The upload returns `202` with a `claimId`, a display `claimNumber` such as `CLM-10001`, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo, the claim number, and the submitted time. The UUID stays on the row and is not shown. The claims list is newest submitted time first, then claim id descending. It then reads `GET /api/notifications` about every 3 seconds. A new notice loads only that claim, marks the row gold, and fades the gold after 10 seconds. Refresh reloads the whole claims list. A lapsed policy returns `409` and nothing is stored. The full call list is in [docs/Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf).
 
 On the lab, account 4 builds and pushes the images. Pull `api-gateway` on account 1, `claims-record-service` on account 3, `claims-intake-service` on account 4, and `claims-status-service` on account 5. Policy, notification, assessment, and discovery stay on their current images.
 

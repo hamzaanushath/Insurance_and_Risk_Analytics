@@ -16,6 +16,9 @@ public class ClaimRecord {
     @Id
     private UUID id;
 
+    @Column(unique = true, length = 32)
+    private String claimNumber;
+
     private String policyNumber;
     private String s3Bucket;
     private String s3Key;
@@ -46,6 +49,16 @@ public class ClaimRecord {
 
     public UUID getId() {
         return id;
+    }
+
+    public String getClaimNumber() {
+        return claimNumber;
+    }
+
+    public void assignClaimNumber(String claimNumber) {
+        if (this.claimNumber == null || this.claimNumber.isBlank()) {
+            this.claimNumber = claimNumber;
+        }
     }
 
     public String getPolicyNumber() {

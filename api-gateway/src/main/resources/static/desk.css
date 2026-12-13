@@ -104,8 +104,8 @@ button:disabled { opacity: 0.55; cursor: wait; }
 }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .thumb, .thumb-btn, .preview {
-  width: 64px;
-  height: 48px;
+  width: 72px;
+  height: 64px;
   padding: 0;
   border: 1px solid #e0d8cc;
   background: #f4f0e8;
@@ -117,8 +117,8 @@ button:disabled { opacity: 0.55; cursor: wait; }
 .pending {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 48px;
+  width: 72px;
+  height: 64px;
   font-size: 11px;
   color: #5c564c;
   background: #f4f0e8;
@@ -126,11 +126,14 @@ button:disabled { opacity: 0.55; cursor: wait; }
 }
 .claim-line > span { min-width: 0; }
 .claim-line .muted { overflow-wrap: anywhere; }
+.claim-facts { display: flex; flex-direction: column; gap: 2px; }
+.claim-fact { display: block; line-height: 1.35; }
+.claim-label { color: #8c7044; font-weight: 600; margin-right: 6px; }
 .claim-line {
   display: grid;
-  grid-template-columns: 64px 1fr;
-  gap: 10px;
-  align-items: center;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  align-items: start;
   width: 100%;
   text-align: left;
   background: transparent;

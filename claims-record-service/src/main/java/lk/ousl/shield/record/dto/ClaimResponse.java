@@ -7,6 +7,7 @@ import lk.ousl.shield.record.model.ClaimStatus;
 
 public record ClaimResponse(
         UUID claimId,
+        String claimNumber,
         String policyNumber,
         String s3Bucket,
         String s3Key,
@@ -20,6 +21,7 @@ public record ClaimResponse(
     public static ClaimResponse from(ClaimRecord claim) {
         return new ClaimResponse(
                 claim.getId(),
+                claim.getClaimNumber(),
                 claim.getPolicyNumber(),
                 claim.getS3Bucket(),
                 claim.getS3Key(),

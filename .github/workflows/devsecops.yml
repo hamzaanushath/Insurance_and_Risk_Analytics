@@ -3,7 +3,7 @@ name: Shield Mutual DevSecOps
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
 
 jobs:

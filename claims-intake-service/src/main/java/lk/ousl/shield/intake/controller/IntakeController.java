@@ -24,6 +24,6 @@ public class IntakeController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public ClaimAcceptedResponse submit(@RequestParam String policyNumber, @RequestParam("photo") MultipartFile photo) throws java.io.IOException {
         AcceptedClaim accepted = intake.submit(policyNumber, photo.getBytes(), photo.getContentType());
-        return new ClaimAcceptedResponse(accepted.claimId(), accepted.status(), accepted.submittedAt(), accepted.imageUrl());
+        return new ClaimAcceptedResponse(accepted.claimId(), accepted.claimNumber(), accepted.status(), accepted.submittedAt(), accepted.imageUrl());
     }
 }

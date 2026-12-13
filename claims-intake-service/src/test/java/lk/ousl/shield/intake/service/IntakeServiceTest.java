@@ -40,11 +40,13 @@ class IntakeServiceTest {
     void activePolicyStoresThePhotoThenTheRowThenTheQueueMessage() {
         when(policies.get("SM-10001")).thenReturn(new PolicyView("SM-10001", "A. Perera", "WP-CAB-1001", "ACTIVE"));
         when(photos.link(any())).thenReturn("https://photos.example/claims/a.jpg");
+        when(records.create(any(), any(), any(), any(), any())).thenReturn("CLM-10001");
 
         var accepted = new IntakeService(policies, storage, records, queue, aws, photos)
                 .submit("SM-10001", new byte[] {1, 2, 3}, "image/jpeg");
 
         assertThat(accepted.status()).isEqualTo("QUEUED");
+        assertThat(accepted.claimNumber()).isEqualTo("CLM-10001");
         assertThat(accepted.submittedAt()).isNotNull();
         assertThat(accepted.imageUrl()).isEqualTo("https://photos.example/claims/a.jpg");
         verify(storage).store(org.mockito.ArgumentMatchers.contains(accepted.claimId().toString()), any(), any());

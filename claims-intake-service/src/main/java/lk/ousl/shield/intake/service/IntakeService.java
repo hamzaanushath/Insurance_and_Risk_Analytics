@@ -47,8 +47,8 @@ public class IntakeService {
         var date = submittedAt.atZone(ZoneOffset.UTC);
         String key = "claims/" + date.getYear() + "/" + date.getMonthValue() + "/" + claimId + ".jpg";
         storage.store(key, photo, contentType == null ? "image/jpeg" : contentType);
-        records.create(claimId, policyNumber, aws.bucket(), key, submittedAt);
+        String claimNumber = records.create(claimId, policyNumber, aws.bucket(), key, submittedAt);
         queue.send(new ClaimMessage(claimId, policyNumber, aws.bucket(), key, submittedAt.toString()));
-        return new AcceptedClaim(claimId, "QUEUED", submittedAt, photos.link(key));
+        return new AcceptedClaim(claimId, claimNumber, "QUEUED", submittedAt, photos.link(key));
     }
 }

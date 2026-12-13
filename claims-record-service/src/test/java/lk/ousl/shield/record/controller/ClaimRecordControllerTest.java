@@ -133,7 +133,7 @@ class ClaimRecordControllerTest {
 
     private static ClaimResponse claim(UUID claimId) {
         return new ClaimResponse(
-                claimId, "SM-10001", "shield-claim-images", "claims/a.jpg",
+                claimId, "CLM-10001", "SM-10001", "shield-claim-images", "claims/a.jpg",
                 ClaimStatus.QUEUED, null, null, null,
                 Instant.parse("2026-12-12T08:00:00Z"), Instant.parse("2026-12-12T08:00:00Z"));
     }

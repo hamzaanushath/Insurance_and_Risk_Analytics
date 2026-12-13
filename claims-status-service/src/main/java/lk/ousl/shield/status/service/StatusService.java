@@ -30,6 +30,7 @@ public class StatusService {
     private ClaimStatusResponse toResponse(StoredClaim claim) {
         return new ClaimStatusResponse(
                 claim.claimId(),
+                claim.claimNumber(),
                 claim.policyNumber(),
                 claim.status(),
                 claim.severity(),

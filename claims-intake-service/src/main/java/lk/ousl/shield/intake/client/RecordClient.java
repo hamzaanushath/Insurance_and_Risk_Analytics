@@ -18,13 +18,14 @@ public class RecordClient {
         this.restClient = builder.baseUrl(recordUrl).build();
     }
 
-    public void create(UUID claimId, String policyNumber, String bucket, String key, Instant submittedAt) {
-        restClient.post()
+    public String create(UUID claimId, String policyNumber, String bucket, String key, Instant submittedAt) {
+        SavedClaim saved = restClient.post()
                 .uri("/api/records")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new NewClaim(claimId, policyNumber, bucket, key, submittedAt))
                 .retrieve()
-                .toBodilessEntity();
+                .body(SavedClaim.class);
+        return saved == null ? "" : saved.claimNumber();
     }
 
     public java.util.List<QueuedClaim> queued() {
@@ -36,5 +37,8 @@ public class RecordClient {
     }
 
     public record NewClaim(UUID claimId, String policyNumber, String s3Bucket, String s3Key, Instant submittedAt) {
+    }
+
+    public record SavedClaim(UUID claimId, String claimNumber) {
     }
 }

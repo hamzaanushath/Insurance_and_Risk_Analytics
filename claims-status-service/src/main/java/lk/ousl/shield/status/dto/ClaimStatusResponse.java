@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public record ClaimStatusResponse(
         UUID claimId,
+        String claimNumber,
         String policyNumber,
         String status,
         String severity,

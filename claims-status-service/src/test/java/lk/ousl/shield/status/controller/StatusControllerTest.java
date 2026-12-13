@@ -35,12 +35,13 @@ class StatusControllerTest {
         UUID claimId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         Instant submittedAt = Instant.parse("2026-12-13T08:15:00Z");
         when(status.list()).thenReturn(List.of(new ClaimStatusResponse(
-                claimId, "SM-10001", "QUEUED", null, null, submittedAt, "https://photos.example/a.jpg")));
+                claimId, "CLM-10001", "SM-10001", "QUEUED", null, null, submittedAt, "https://photos.example/a.jpg")));
         var mockMvc = mockMvc();
 
         mockMvc.perform(get("/api/claims"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].claimId").value(claimId.toString()))
+                .andExpect(jsonPath("$[0].claimNumber").value("CLM-10001"))
                 .andExpect(jsonPath("$[0].status").value("QUEUED"))
                 .andExpect(jsonPath("$[0].submittedAt").value("2026-12-13T08:15:00Z"));
     }
@@ -49,7 +50,7 @@ class StatusControllerTest {
     void returnsOneClaim() throws Exception {
         UUID claimId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         when(status.get(claimId)).thenReturn(new ClaimStatusResponse(
-                claimId, "SM-10001", "ESTIMATED", "MODERATE", "LKR 75000-200000",
+                claimId, "CLM-10002", "SM-10001", "ESTIMATED", "MODERATE", "LKR 75000-200000",
                 Instant.parse("2026-12-13T08:15:00Z"), "https://photos.example/a.jpg"));
 
         mockMvc().perform(get("/api/claims/{claimId}", claimId))

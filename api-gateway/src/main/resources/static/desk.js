@@ -267,6 +267,22 @@
     });
   }
 
+  function fact(label, value) {
+    var row = document.createElement("span");
+    row.className = "claim-fact";
+    if (label) {
+      var name = document.createElement("span");
+      name.className = "claim-label";
+      name.textContent = label;
+      row.append(name);
+    }
+    var text = document.createElement("span");
+    text.textContent = value || "";
+    if (!label) text.className = "muted";
+    row.append(text);
+    return row;
+  }
+
   function claimLine(claim) {
     var line = document.createElement("div");
     var hot = claim.claimId === hotClaim;
@@ -275,17 +291,16 @@
     line.dataset.claimId = claim.claimId;
     line.tabIndex = 0;
     var text = document.createElement("span");
+    text.className = "claim-facts";
     var holder = holderFor(claim.policyNumber);
-    var title = document.createElement("span");
-    title.className = "id";
-    title.textContent = claim.policyNumber + (holder ? " · " + holder.holderName : "");
-    var identity = document.createElement("span");
-    identity.className = "muted";
-    identity.textContent = claim.claimId || "";
-    var meta = document.createElement("span");
-    meta.className = "muted";
-    meta.textContent = [submittedLabel(claim.submittedAt), claim.status, claim.severity, claim.costBand].filter(Boolean).join(" · ");
-    text.append(title, document.createElement("br"), identity, document.createElement("br"), meta);
+    var holderName = holder && holder.holderName ? holder.holderName : claim.policyNumber;
+    var claimId = claim.claimNumber || claim.claimId || "";
+    var when = submittedLabel(claim.submittedAt);
+    text.append(
+      fact("Policy Holder:", holderName),
+      fact("Claim ID and Date:", [claimId, when].filter(Boolean).join(" · ")),
+      fact("", [claim.status, claim.severity, claim.costBand].filter(Boolean).join(" · "))
+    );
     line.append(thumbnail(claim.imageUrl), text);
     line.addEventListener("click", function () { showClaim(claim); });
     line.addEventListener("keydown", function (event) {
@@ -330,7 +345,7 @@
       ["Policy number", claim.policyNumber],
       ["Full name", holder ? holder.holderName : ""],
       ["Vehicle", holder ? holder.vehicleRegistration : ""],
-      ["Claim id", claim.claimId],
+      ["Claim number", claim.claimNumber || ""],
       ["Submitted", submittedLabel(claim.submittedAt)],
       ["Status", claim.status],
       ["Severity", claim.severity],
@@ -400,6 +415,7 @@
       && left.severity === right.severity
       && left.costBand === right.costBand
       && left.imageUrl === right.imageUrl
+      && left.claimNumber === right.claimNumber
       && left.submittedAt === right.submittedAt
       && left.policyNumber === right.policyNumber;
   }
@@ -611,6 +627,7 @@
       hotPolicy = "";
       var fresh = {
         claimId: created.claimId,
+        claimNumber: created.claimNumber || "",
         policyNumber: policyNumber,
         status: created.status || "QUEUED",
         severity: "",

@@ -23,7 +23,7 @@ Images are stored once, in account 4. The other four accounts pull those images 
 5. Account 5 starts assessment and status after it has the record address and the access key.
 6. Account 1 starts notification last.
 
-Open the desk on account 1, port 8080, and sign in. `POST /api/claims` returns `202` with the claim id, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo, the id, and the submitted time at once. `GET /api/policies` lists every holder. `GET /api/claims` lists every claim, newest submitted time first, then claim id descending. A new row from `GET /api/notifications` reloads that claim until `status` is `NOTIFIED`. Those calls send `Authorization: Bearer`. The five users live in `notificationdb`.
+Open the desk on account 1, port 8080, and sign in. `POST /api/claims` returns `202` with the claim id, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo, the claim number such as `CLM-10001`, and the submitted time at once. The UUID stays off the page. `GET /api/policies` lists every holder. `GET /api/claims` lists every claim, newest submitted time first, then claim id descending. A new row from `GET /api/notifications` reloads that claim until `status` is `NOTIFIED`. Those calls send `Authorization: Bearer`. The five users live in `notificationdb`.
 
 Account 4 builds and pushes the images. Pull `api-gateway` on account 1, `claims-record-service` on account 3, `claims-intake-service` on account 4, and `claims-status-service` on account 5. Leave policy, notification, assessment, and discovery on their current images. No new database, secret, or security group.
 

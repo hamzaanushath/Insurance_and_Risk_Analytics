@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public record StoredClaim(
         UUID claimId,
+        String claimNumber,
         String policyNumber,
         String s3Key,
         String status,
