@@ -6,12 +6,9 @@
   var csrfToken = "";
   var hotPolicy = "";
   var hotClaim = "";
-  var knownStatus = {};
-  var knownNotices = {};
-  var noticesReady = false;
+  var recentClaims = [];
   var policies = [];
   var claims = [];
-  var poll = null;
 
   var login = document.getElementById("login");
   var desk = document.getElementById("desk");
@@ -35,18 +32,13 @@
     desk.hidden = false;
     who.textContent = "Signed in as " + (sessionStorage.getItem(nameKey) || "");
     refreshPolicies();
-    refreshClaims(false);
-    noticesReady = false;
-    knownNotices = {};
-    primeNotices();
-    if (poll) clearInterval(poll);
-    poll = setInterval(watchNotices, 3000);
+    refreshClaims();
   }
 
   function showLogin() {
-    if (poll) clearInterval(poll);
-    noticesReady = false;
-    knownNotices = {};
+    recentClaims = [];
+    hotClaim = "";
+    hotPolicy = "";
     token = "";
     sessionStorage.removeItem(tokenKey);
     sessionStorage.removeItem(nameKey);
@@ -138,6 +130,7 @@
   function closeDialog() {
     holdOpen = false;
     backdrop.hidden = true;
+    dialogBody.replaceChildren();
   }
 
   function openDialog(title, node, keepOpen) {
@@ -325,31 +318,18 @@
     openDialog(title, wrap);
   }
 
-  async function primeNotices() {
-    var response = await api("/api/notifications");
-    if (!response.ok) return;
-    var notices = await response.json();
-    notices.forEach(function (notice) { knownNotices[notice.claimId] = true; });
-    noticesReady = true;
+  function rememberClaim(claimId) {
+    recentClaims = [claimId].concat(recentClaims.filter(function (id) { return id !== claimId; }));
   }
 
-  async function watchNotices() {
-    var response = await api("/api/notifications");
-    if (!response.ok) return;
-    var notices = await response.json();
-    if (!noticesReady) {
-      notices.forEach(function (notice) { knownNotices[notice.claimId] = true; });
-      noticesReady = true;
-      return;
-    }
-    var arrived = false;
-    notices.forEach(function (notice) {
-      if (knownNotices[notice.claimId]) return;
-      knownNotices[notice.claimId] = true;
-      hotClaim = notice.claimId;
-      arrived = true;
+  function orderClaims(list) {
+    var rank = {};
+    recentClaims.forEach(function (id, index) { rank[id] = index; });
+    return list.slice().sort(function (left, right) {
+      var leftRank = Object.prototype.hasOwnProperty.call(rank, left.claimId) ? rank[left.claimId] : recentClaims.length;
+      var rightRank = Object.prototype.hasOwnProperty.call(rank, right.claimId) ? rank[right.claimId] : recentClaims.length;
+      return leftRank - rightRank;
     });
-    if (arrived) await refreshClaims(true);
   }
 
   async function refreshPolicies() {
@@ -359,27 +339,22 @@
     renderPolicies();
   }
 
-  async function refreshClaims(fromPoll) {
+  async function refreshClaims() {
     var response = await api("/api/claims");
     if (!response.ok) return;
-    var next = await response.json();
-    if (fromPoll) {
-      next.forEach(function (claim) {
-        var id = claim.claimId;
-        if (knownStatus[id] && knownStatus[id] !== claim.status) hotClaim = id;
-      });
-    }
-    next.forEach(function (claim) { knownStatus[claim.claimId] = claim.status; });
-    claims = next;
+    claims = orderClaims(await response.json());
     renderClaims();
-    if (!backdrop.hidden && dialogBody.firstChild && hotClaim) {
-      var openClaim = claims.find(function (claim) { return claim.claimId === hotClaim; });
-      if (dialogBody.firstChild.dataset.claimId === hotClaim && openClaim) showClaim(openClaim);
-      var openPolicy = dialogBody.firstChild.dataset.policyNumber;
-      if (openPolicy && openClaim && openClaim.policyNumber === openPolicy) {
-        var holder = holderFor(openPolicy);
-        if (holder) showPolicy(holder);
-      }
+    if (backdrop.hidden || !dialogBody.firstChild) return;
+    var openId = dialogBody.firstChild.dataset.claimId;
+    if (openId) {
+      var openClaim = claims.find(function (claim) { return claim.claimId === openId; });
+      if (openClaim) showClaim(openClaim);
+      return;
+    }
+    var openPolicy = dialogBody.firstChild.dataset.policyNumber;
+    if (openPolicy) {
+      var holder = holderFor(openPolicy);
+      if (holder) showPolicy(holder);
     }
   }
 
@@ -462,12 +437,30 @@
         error.textContent = await readError(response);
         return;
       }
-      var created = await response.json();
+      var policyNumber = select.value;
+      var created = null;
+      try {
+        created = await response.json();
+      } catch (ex) {
+        created = null;
+      }
+      closeDialog();
+      if (!created || !created.claimId) return;
       hotClaim = created.claimId;
       hotPolicy = "";
-      knownStatus[created.claimId] = created.status;
-      closeDialog();
-      await refreshClaims(false);
+      rememberClaim(created.claimId);
+      var fresh = {
+        claimId: created.claimId,
+        policyNumber: policyNumber,
+        status: created.status || "QUEUED",
+        severity: "",
+        costBand: "",
+        imageUrl: ""
+      };
+      claims = orderClaims([fresh].concat(claims.filter(function (claim) {
+        return claim.claimId !== fresh.claimId;
+      })));
+      renderClaims();
     }));
     openDialog("Submit a claim", wrap, true);
   }
@@ -522,6 +515,18 @@
   document.getElementById("sign-out").addEventListener("click", showLogin);
   document.getElementById("add-policy").addEventListener("click", addPolicy);
   document.getElementById("add-claim").addEventListener("click", addClaim);
+  var refreshing = false;
+  document.getElementById("refresh-claims").addEventListener("click", async function () {
+    if (refreshing) return;
+    refreshing = true;
+    this.disabled = true;
+    try {
+      await refreshClaims();
+    } finally {
+      refreshing = false;
+      this.disabled = false;
+    }
+  });
   backdrop.addEventListener("click", function (event) {
     if (event.target === backdrop && !holdOpen) closeDialog();
   });

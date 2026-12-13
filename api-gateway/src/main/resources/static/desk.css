@@ -57,6 +57,7 @@ button:disabled { opacity: 0.55; cursor: wait; }
 }
 .top { margin-bottom: 16px; }
 .head { margin-bottom: 8px; }
+.head-actions { display: flex; gap: 8px; align-items: center; }
 #desk { max-width: 880px; margin: 0 auto; }
 .stack { display: grid; gap: 16px; }
 .list { list-style: none; margin: 0; padding: 0; }
