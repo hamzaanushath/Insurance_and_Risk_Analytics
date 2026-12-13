@@ -374,6 +374,7 @@
 <div class="callout">
   <p class="label">Finish line</p>
   <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo, the id, and the submitted time at once. <code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
+  <p>Account 4 builds and pushes the images. Pull <code>api-gateway</code> on account 1, <code>claims-record-service</code> on account 3, <code>claims-intake-service</code> on account 4, and <code>claims-status-service</code> on account 5. Leave policy, notification, assessment, and discovery on their current images. No new database, secret, or security group.</p>
 </div>
 
 <h2>03 — Every EC2 host</h2>

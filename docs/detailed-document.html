@@ -250,7 +250,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/noti
 <table>
   <thead><tr><th>Internal call</th><th>Port</th><th>Who uses it</th></tr></thead>
   <tbody>
-    <tr><td><code>GET /api/records</code></td><td>8083</td><td>Status, to list every claim. Omit <code>status</code></td></tr>
+    <tr><td><code>GET /api/records</code></td><td>8083</td><td>Status, to list every claim. Omit <code>status</code>. Newest <code>submittedAt</code> first, then claim id descending</td></tr>
     <tr><td><code>GET /api/records?status=QUEUED</code></td><td>8083</td><td>Intake sweeper</td></tr>
     <tr><td><code>POST /api/records</code></td><td>8083</td><td>Intake, after the photo is stored. Same claimId returns the existing row</td></tr>
     <tr><td><code>PUT /api/records/{claimId}</code></td><td>8083</td><td>Assessment sets ASSESSING then ESTIMATED. Notification sets NOTIFIED. Omitted estimate fields are kept</td></tr>
@@ -367,8 +367,8 @@ docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
 <p>Done when both services are UP on 8084 and 8085. The desk on account 1 lists claims newest submitted time first, each with <code>submittedAt</code>, and a notified claim includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
 
-<h2>Who pulls again</h2>
-<p>A new image must be built and pushed before a host pulls it. Account 4 builds and pushes the images. For the claim photo on submit, the claim id and submitted time on the desk, and the ordered claims list, pull these four and leave the others running:</p>
+<h2>Images to pull</h2>
+<p>Account 4 builds and pushes the images. These four carry the desk, the photo on submit, the claim id, the submitted time, and the ordered claims list. The other images stay as they are:</p>
 <ul class="clean">
   <li>Account 1, Thasneem, pulls <code>api-gateway</code>. The desk, sign-in, and the <code>users</code> table are in that image. Recreate it with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>.</li>
   <li>Account 3, Fazna, pulls <code>claims-record-service</code>. That image returns claims newest <code>submittedAt</code> first, then claim id descending.</li>

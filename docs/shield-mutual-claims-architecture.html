@@ -684,7 +684,7 @@
   <li>Intake sends one message to the queue <code>shield-claims-intake</code> and returns 202 with the claim id, submitted time, and a 15-minute photo URL.</li>
   <li>The assessment worker receives the message, sets ASSESSING, calls Rekognition, and sets ESTIMATED with a severity and a cost band.</li>
   <li>The worker publishes to <code>shield-claims-estimated</code>. The notification service writes a notification row, publishes to SNS, and sets NOTIFIED.</li>
-  <li>The desk already shows the photo from the 202. It then reads the notice list. A new notice loads that one claim and shows severity, cost band, and a fresh image link. The gold mark fades after 10 seconds.</li>
+  <li>The desk already shows the photo, the claim id, and the submitted time from the 202. It then reads the notice list. A new notice loads that one claim and shows severity, cost band, and a fresh image link. The gold mark fades after 10 seconds.</li>
 </ol>
 
 <h2>Work message</h2>
