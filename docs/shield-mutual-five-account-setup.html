@@ -373,7 +373,7 @@
 </ol>
 <div class="callout">
   <p class="label">Finish line</p>
-  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> then returns <code>202</code>. <code>GET /api/claims</code> lists every claim. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
+  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo, the id, and the submitted time at once. <code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
 </div>
 
 <h2>03 — Every EC2 host</h2>
@@ -448,7 +448,8 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
   <li>The Eureka page lists <code>POLICY-SERVICE</code>, <code>CLAIMS-RECORD-SERVICE</code>, <code>CLAIMS-INTAKE-SERVICE</code>, <code>CLAIMS-STATUS-SERVICE</code>, and <code>DAMAGE-ASSESSMENT-SERVICE</code>, each with a public IP.</li>
   <li>The desk at <code>http://&lt;PUBLIC_IP&gt;:8080</code> accepts Thasneem, Ashan, Fazna, Anushath, or Zazna, with password <code>password</code>.</li>
   <li>After sign-in, <code>GET /api/policies/SM-10001</code> with the bearer token returns the seeded holder once account 2 is up.</li>
-  <li>A photo upload to port 8080, with the bearer token, returns <code>202</code>, and the notice then shows that claim as <code>NOTIFIED</code>.</li>
+  <li>A photo upload to port 8080, with the bearer token, returns <code>202</code> with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The desk shows that photo at once. A later notice shows the claim as <code>NOTIFIED</code>.</li>
+  <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending, and each row includes the claim id and submitted time.</li>
 </ul>
 <p>Send your EC2 public IP to the group. The other four accounts use it as <code>DISCOVERY_PUBLIC_IP</code>.</p>
 </section>
@@ -526,7 +527,7 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 <pre>jdbc:postgresql://database-1.cf8866im2vbx.ap-southeast-2.rds.amazonaws.com:5432/claimsdb?sslmode=require</pre>
 <pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
 docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
-<p>You are done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> UP at your public IP, port 8083.</p>
+<p>You are done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> UP at your public IP, port 8083. <code>GET /api/records</code> with no status filter returns every claim, newest submitted time first, then claim id descending.</p>
 <p>Send your EC2 public IP to accounts 1, 4, and 5. They set <code>RECORD_PUBLIC_IP</code>.</p>
 </section>
 
@@ -596,12 +597,11 @@ aws sns create-topic --name shield-claim-notifications</pre>
 <pre>cp deploy/env/account-4.env.example deploy/env/account-4.env
 docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml pull
 docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d</pre>
-<p>You are done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> UP at your public IP, port 8081, and this upload through the gateway returns <code>202</code>:</p>
-<pre>curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
-  -H "Authorization: Bearer &lt;token&gt;" \
+<p>You are done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> UP at your public IP, port 8081, and this upload through the gateway returns <code>202</code> with <code>claimId</code>, <code>status</code> QUEUED, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>:</p>
+<pre>curl -H "Authorization: Bearer &lt;token&gt;" \
   -F policyNumber=SM-10001 -F photo=@photo.jpg \
   http://&lt;account-1-public-ip&gt;:8080/api/claims</pre>
-<p><code>$CSRF</code> comes from <code>GET /api/csrf</code> and <code>&lt;token&gt;</code> comes from <code>POST /api/login</code>. The endpoint guide has both curls.</p>
+<p><code>&lt;token&gt;</code> comes from <code>POST /api/login</code>. That login call still needs the CSRF cookie from <code>GET /api/csrf</code>. The endpoint guide has both curls.</p>
 <p>On this account, create secret <code>app_aws_credentials</code> with the JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role must be allowed to read it, and the metadata hop limit must be 2. Send <code>008485360063.dkr.ecr.ap-southeast-2.amazonaws.com</code>, region <code>ap-southeast-2</code>, and the <code>shield-lab</code> key to every account. Send the topic ARN and <code>16.176.44.41</code> to account 1. Send the bucket name to account 5.</p>
 </section>
 
@@ -632,7 +632,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 <pre>cp deploy/env/account-5.env.example deploy/env/account-5.env
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
-<p>You are done when Eureka shows <code>CLAIMS-STATUS-SERVICE</code> and <code>DAMAGE-ASSESSMENT-SERVICE</code> UP at your public IP, on ports 8084 and 8085. After intake accepts a claim, the desk on account 1 follows it from <code>QUEUED</code> to <code>ASSESSING</code>, then <code>ESTIMATED</code>, then <code>NOTIFIED</code>. The claim body includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. That URL is valid for 15 minutes.</p>
+<p>You are done when Eureka shows <code>CLAIMS-STATUS-SERVICE</code> and <code>DAMAGE-ASSESSMENT-SERVICE</code> UP at your public IP, on ports 8084 and 8085. After intake accepts a claim, the desk on account 1 follows it from <code>QUEUED</code> to <code>ASSESSING</code>, then <code>ESTIMATED</code>, then <code>NOTIFIED</code>. <code>GET /api/claims</code> returns every claim newest submitted time first, then claim id descending. Each body includes <code>submittedAt</code>, and after assessment a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. That URL is valid for 15 minutes.</p>
 <p>Send your EC2 public IP to account 1, so it can open Eureka port 8761, and to account 3, so it can open port 8083.</p>
 </section>
 

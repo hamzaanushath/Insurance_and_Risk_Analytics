@@ -177,10 +177,10 @@
   <li>Intake asks policy-service. A lapsed policy returns 409 before any object or row is written.</li>
   <li>Intake stores the image at <code>claims/{year}/{month}/{claimId}.jpg</code> in <code>shield-claim-images</code>.</li>
   <li>Intake asks the record service to commit a row with status QUEUED. That commit finishes before the HTTP response.</li>
-  <li>Intake sends one message to <code>shield-claims-intake</code> and returns 202. The message holds the claim id and the S3 key, not the image bytes.</li>
+  <li>Intake sends one message to <code>shield-claims-intake</code> and returns 202 with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>. The message holds the claim id and the S3 key, not the image bytes. The desk shows that photo, the id, and the submitted time at once.</li>
   <li>Assessment, capped at two messages, sets ASSESSING, calls Rekognition, then sets ESTIMATED with severity and cost band, and publishes <code>shield-claims-estimated</code>.</li>
   <li>Notification publishes one SNS message, stores one notification row, and sets NOTIFIED. A second message for the same claim is ignored.</li>
-  <li>The desk reads the notice list. A new notice loads that one claim, shows severity, cost band, and a 15-minute image URL, and fades the gold highlight after 10 seconds.</li>
+  <li>The desk reads the notice list. A new notice loads that one claim, shows severity, cost band, and a fresh 15-minute image URL, and fades the gold highlight after 10 seconds.</li>
 </ol>
 <pre>{
   "claimId": "3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904",
@@ -194,7 +194,7 @@
 
 <h2>Stored data</h2>
 <p>Policy rows, in <code>policydb</code>: policy number, holder name, vehicle registration, status ACTIVE or LAPSED, cover limit, deductible. When the table is empty the seeder inserts <code>SM-10001</code> A. Perera, ACTIVE, <code>WP-CAB-1001</code>, cover 5000000, deductible 25000, and <code>SM-10002</code> N. Silva, LAPSED, <code>WP-CAB-1002</code>, cover 3000000, deductible 25000. Claims have no seed. A claim exists only after <code>POST /api/claims</code>.</p>
-<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, createdAt, updatedAt. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, message, and sent time. The same database holds the <code>users</code> table: user id, full name, password hash, last accessed, and created at. The five rows are Thasneem, Ashan, Fazna, Anushath, and Zazna, inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. The desk learns a claim outcome from <code>GET /api/notifications</code>, then reads that one claim. SNS is the notice to the topic, and the page does not wait on the publish.</p>
+<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, submittedAt, updatedAt. <code>GET /api/records</code> with no status filter returns them newest <code>submittedAt</code> first, then claim id descending. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, message, and sent time. The same database holds the <code>users</code> table: user id, full name, password hash, last accessed, and created at. The five rows are Thasneem, Ashan, Fazna, Anushath, and Zazna, inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. The desk learns a claim outcome from <code>GET /api/notifications</code>, then reads that one claim. SNS is the notice to the topic, and the page does not wait on the publish.</p>
 <table>
   <thead><tr><th>Queue</th><th>Producer</th><th>Consumer</th></tr></thead>
   <tbody>
@@ -229,7 +229,7 @@
     <tr><td><code>GET /api/policies/{policyNumber}</code></td><td>policy-service</td><td>One holder. 404 if unknown. Intake accepts a claim only when status is ACTIVE</td></tr>
     <tr><td><code>POST /api/claims</code></td><td>claims-intake-service</td><td>Multipart fields <code>policyNumber</code> and <code>photo</code>. 202 with claimId, QUEUED, submittedAt, and a 15-minute imageUrl. 409 if lapsed. 400 if the photo is empty</td></tr>
     <tr><td><code>GET /api/claims</code></td><td>claims-status-service</td><td>Every claim, newest submitted time first, then claim id descending, including submittedAt and a 15-minute <code>imageUrl</code>. Status reads record <code>GET /api/records</code> with no status filter</td></tr>
-    <tr><td><code>GET /api/claims/{claimId}</code></td><td>claims-status-service</td><td>One claim. The desk calls this when a new notice names that claim</td></tr>
+    <tr><td><code>GET /api/claims/{claimId}</code></td><td>claims-status-service</td><td>One claim, including submittedAt and a 15-minute imageUrl. The desk calls this when a new notice names that claim</td></tr>
     <tr><td><code>GET /api/notifications</code></td><td>notification-service</td><td>Stored notices, newest first. The desk reads this about every 3 seconds</td></tr>
     <tr><td><code>GET /api/notifications/{claimId}</code></td><td>notification-service</td><td>One stored notice. 404 if that claim has not been notified</td></tr>
   </tbody>
@@ -282,7 +282,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/noti
   <li>Account 5 starts after the record address and the key exist.</li>
   <li>Account 1 starts notification last, after the record address and the topic ARN exist.</li>
 </ol>
-<p>The finish line is the desk at <code>http://3.104.193.200:8080</code>. Sign in as one of the five names with password <code>password</code>. A photo posted to <code>/api/claims</code> returns 202, then a notice shows that claim as NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims. Both need the bearer token.</p>
+<p>The finish line is the desk at <code>http://3.104.193.200:8080</code>. Sign in as one of the five names with password <code>password</code>. A photo posted to <code>/api/claims</code> returns 202 with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>, and the desk shows that photo at once. A later notice shows that claim as NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims newest submitted time first, then claim id descending. Both need the bearer token.</p>
 
 <h2>Every EC2 host</h2>
 <p>Amazon Linux 2023, t3.micro, a public IPv4 address. A t3.micro cannot compile the images. Build on a laptop or in GitHub Actions, then pull.</p>
@@ -318,7 +318,7 @@ DLQ_ARN=$(aws sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names 
 aws sqs create-queue --queue-name shield-claims-intake --attributes file:///tmp/intake-queue.json
 aws sns create-topic --name shield-claim-notifications</pre>
 <p>The intake queue attributes are visibility timeout 30 and a redrive policy with <code>maxReceiveCount</code> 3. The topic ARN is <code>arn:aws:sns:ap-southeast-2:008485360063:shield-claim-notifications</code>.</p>
-<p>Environment: <code>PUBLIC_IP=16.176.44.41</code>, <code>DISCOVERY_PUBLIC_IP=3.104.193.200</code>, <code>POLICY_PUBLIC_IP=52.63.44.214</code>, <code>RECORD_PUBLIC_IP=54.253.6.39</code>, <code>APP_AWS_BUCKET=shield-claim-images</code>, <code>APP_AWS_CREDENTIALS_SECRET=app_aws_credentials</code>. Start with <code>deploy/account-4.yml</code> after those three addresses exist. Done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> at port 8081 and a gateway upload returns 202.</p>
+<p>Environment: <code>PUBLIC_IP=16.176.44.41</code>, <code>DISCOVERY_PUBLIC_IP=3.104.193.200</code>, <code>POLICY_PUBLIC_IP=52.63.44.214</code>, <code>RECORD_PUBLIC_IP=54.253.6.39</code>, <code>APP_AWS_BUCKET=shield-claim-images</code>, <code>APP_AWS_CREDENTIALS_SECRET=app_aws_credentials</code>. Start with <code>deploy/account-4.yml</code> after those three addresses exist. Done when Eureka shows <code>CLAIMS-INTAKE-SERVICE</code> at port 8081 and a gateway upload returns 202 with the claim id, <code>submittedAt</code>, and a 15-minute <code>imageUrl</code>.</p>
 
 <h2>Secrets</h2>
 <p>The import lives only in <code>application-aws.yaml</code>. A missing secret stops that container. The Secrets Manager client uses the EC2 instance role through the metadata service, not the <code>shield-lab</code> key. Account 4’s key cannot read a secret in another account, so each account creates its own secret and copies the key into it when the container needs AWS APIs. Database username and password, and <code>APP_AWS_ACCESS_KEY</code> / <code>APP_AWS_SECRET_KEY</code>, are not passed as environment variables on the five-account compose files. An environment variable would override the secret.</p>
@@ -347,7 +347,7 @@ aws sns create-topic --name shield-claim-notifications</pre>
 <p>Containers: discovery 8761, gateway 8080, notification 8086. Create <code>shield-notify</code> and both secrets before the gateway starts. The gateway and notification share <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>. The gateway creates the <code>users</code> table in that database. Discovery can start before the database exists.</p>
 <pre>docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml pull
 docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d discovery-server api-gateway</pre>
-<p>After accounts 3 and 4 are up, run the same compose file without the service names so notification starts too. <code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>SNS_TOPIC_ARN</code> is the topic above. Done when Eureka lists the other five services on public IPs, the desk at port 8080 accepts a sign-in, <code>GET /api/policies</code> with the bearer token lists holders, <code>/api/policies/SM-10001</code> is ACTIVE, <code>/api/claims</code> lists claims, and an upload returns 202 and later reaches NOTIFIED.</p>
+<p>After accounts 3 and 4 are up, run the same compose file without the service names so notification starts too. <code>PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>SNS_TOPIC_ARN</code> is the topic above. Done when Eureka lists the other five services on public IPs, the desk at port 8080 accepts a sign-in, <code>GET /api/policies</code> with the bearer token lists holders, <code>/api/policies/SM-10001</code> is ACTIVE, <code>/api/claims</code> lists claims newest submitted time first, an upload returns 202 with the photo URL, and a later notice reaches NOTIFIED.</p>
 
 <h2>Account 2 — Ashan, 52.63.44.214</h2>
 <p><code>policy-service</code> on 8082. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>POLICY_DB_SECRET</code> is <code>policy_db_credentials</code>. The <code>shield-lab</code> key is not placed in this container.</p>
@@ -359,16 +359,23 @@ docker compose --env-file deploy/env/account-2.env -f deploy/account-2.yml up -d
 <p><code>claims-record-service</code> on 8083. This account already had one RDS instance for another project, so <code>notificationdb</code> lives on account 1. This host creates only <code>claimsdb</code>. <code>CLAIMS_DB_SECRET</code> is <code>claims_db_credentials</code>.</p>
 <pre>docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml pull
 docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d</pre>
-<p>Done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> at port 8083. Send <code>54.253.6.39</code> to accounts 1, 4, and 5 as <code>RECORD_PUBLIC_IP</code>.</p>
+<p>Done when Eureka shows <code>CLAIMS-RECORD-SERVICE</code> at port 8083 and <code>GET /api/records</code> with no status filter returns claims newest submitted time first, then claim id descending. Send <code>54.253.6.39</code> to accounts 1, 4, and 5 as <code>RECORD_PUBLIC_IP</code>.</p>
 
 <h2>Account 5 — Zazna, 32.236.159.134</h2>
 <p><code>claims-status-service</code> on 8084 and <code>damage-assessment-service</code> on 8085. No database. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>APP_AWS_BUCKET</code> is <code>shield-claim-images</code>. <code>APP_REKOGNITION_MODE</code> is <code>aws</code> in <code>deploy/account-5.yml</code>. Queues are looked up by name. This account does not create them.</p>
 <pre>docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
-<p>Done when both services are UP on 8084 and 8085 and the desk on account 1 reaches NOTIFIED with a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
+<p>Done when both services are UP on 8084 and 8085. The desk on account 1 lists claims newest submitted time first, each with <code>submittedAt</code>, and a notified claim includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
 
 <h2>Who pulls again</h2>
-<p>A new image must be built and pushed before a host pulls it. Sign-in, the desk, and the users table are in the <code>api-gateway</code> image. Account 4 pushes that image. Account 1 pulls it and recreates the gateway with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>. No new database, secret, or security group. Accounts 2, 3, and 5 keep their current containers for this change. For the earlier list endpoints, also pull <code>policy-service</code> on account 2, <code>claims-record-service</code> on account 3, and <code>claims-status-service</code> on account 5. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
+<p>A new image must be built and pushed before a host pulls it. Account 4 builds and pushes the images. For the claim photo on submit, the claim id and submitted time on the desk, and the ordered claims list, pull these four and leave the others running:</p>
+<ul class="clean">
+  <li>Account 1, Thasneem, pulls <code>api-gateway</code>. The desk, sign-in, and the <code>users</code> table are in that image. Recreate it with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>.</li>
+  <li>Account 3, Fazna, pulls <code>claims-record-service</code>. That image returns claims newest <code>submittedAt</code> first, then claim id descending.</li>
+  <li>Account 4, Anushath, pulls <code>claims-intake-service</code>. The 202 body includes <code>submittedAt</code> and a 15-minute <code>imageUrl</code>.</li>
+  <li>Account 5, Zazna, pulls <code>claims-status-service</code>. The claim list and the one-claim read include <code>submittedAt</code> and a fresh image URL.</li>
+</ul>
+<p>Account 2’s policy service, account 1’s notification service, account 5’s assessment service, and the discovery server stay on their current images. No new database, secret, or security group. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>
 
 <h2>What each account sends</h2>
 <table>

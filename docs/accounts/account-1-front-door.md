@@ -105,8 +105,8 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 - The desk at `http://3.104.193.200:8080` accepts Thasneem, Ashan, Fazna, Anushath, or Zazna, with password `password`.
 - After sign-in, `GET /api/policies` with `Authorization: Bearer` lists the holders once account 2 is up.
 - `GET /api/policies/SM-10001` returns the seeded holder.
-- `GET /api/claims` lists every claim.
-- A photo upload to `POST /api/claims`, with the bearer token, returns `202`. The desk then reads `GET /api/notifications` and shows that claim as `NOTIFIED`.
+- `GET /api/claims` lists every claim, newest submitted time first, then claim id descending. Each row shows the claim id and submitted time.
+- A photo upload to `POST /api/claims`, with the bearer token, returns `202` with the claim id, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo at once, then reads `GET /api/notifications` and shows that claim as `NOTIFIED`.
 
 ## Send to the group
 

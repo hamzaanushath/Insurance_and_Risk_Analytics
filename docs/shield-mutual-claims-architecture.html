@@ -665,8 +665,8 @@
     <tr><td>GET /api/csrf</td><td>api-gateway</td><td>CSRF header name, token, and cookie. Open.</td></tr>
     <tr><td>POST /api/login</td><td>api-gateway</td><td>Bearer token for Thasneem, Ashan, Fazna, Anushath, or Zazna. Password <code>password</code>. 401 if it does not match.</td></tr>
     <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id, status QUEUED, submitted time, and a 15-minute image URL. Requires the bearer token.</td></tr>
-    <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, with status, severity, cost band, and a presigned image URL. Requires the bearer token.</td></tr>
-    <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>Current status, severity, cost band, and a presigned image URL. Requires the bearer token.</td></tr>
+    <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, newest submitted time first, then claim id descending. Each row has status, severity, cost band, submitted time, and a presigned image URL. Requires the bearer token.</td></tr>
+    <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>One claim: status, severity, cost band, submitted time, and a presigned image URL. Requires the bearer token.</td></tr>
     <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409. Requires the bearer token.</td></tr>
     <tr><td>GET /api/notifications</td><td>api-gateway to notification-service</td><td>Stored notices, newest first. The desk reads this about every 3 seconds.</td></tr>
     <tr><td>GET /api/notifications/{claimId}</td><td>api-gateway to notification-service</td><td>One stored notice. 404 if that claim has not been notified.</td></tr>
@@ -684,7 +684,7 @@
   <li>Intake sends one message to the queue <code>shield-claims-intake</code> and returns 202 with the claim id, submitted time, and a 15-minute photo URL.</li>
   <li>The assessment worker receives the message, sets ASSESSING, calls Rekognition, and sets ESTIMATED with a severity and a cost band.</li>
   <li>The worker publishes to <code>shield-claims-estimated</code>. The notification service writes a notification row, publishes to SNS, and sets NOTIFIED.</li>
-  <li>The desk reads the notice list. A new notice loads that one claim and shows severity, cost band, and the image link. The gold mark fades after 10 seconds.</li>
+  <li>The desk already shows the photo from the 202. It then reads the notice list. A new notice loads that one claim and shows severity, cost band, and a fresh image link. The gold mark fades after 10 seconds.</li>
 </ol>
 
 <h2>Work message</h2>
@@ -755,7 +755,7 @@
     <tr><td>labels</td><td>JSON list returned by Rekognition</td></tr>
     <tr><td>severity</td><td>LOW, MODERATE, or HIGH, from the rules table</td></tr>
     <tr><td>costBand</td><td>Currency range produced by the same rules</td></tr>
-    <tr><td>timestamps</td><td>createdAt and updatedAt</td></tr>
+    <tr><td>timestamps</td><td>submittedAt and updatedAt. The list is newest submittedAt first, then claim id descending</td></tr>
   </tbody>
 </table>
 
@@ -782,7 +782,7 @@
   <li>On the five-account lab, each database password is a Secrets Manager secret in the account that owns that database: <code>policy_db_credentials</code>, <code>claims_db_credentials</code>, and <code>notification_db_credentials</code>. The JSON keys are <code>username</code> and <code>password</code>. Accounts 1, 4, and 5 also store the <code>shield-lab</code> key in <code>app_aws_credentials</code>, with JSON keys <code>APP_AWS_ACCESS_KEY</code> and <code>APP_AWS_SECRET_KEY</code>. The instance role reads the secret. The container does not receive the password or the key as an environment variable.</li>
   <li>The S3 bucket blocks public access. Objects use SSE-S3, the AWS-managed encryption that does not require a customer KMS key. A customer-managed key has a monthly charge.</li>
   <li>RDS storage encryption uses the AWS-managed RDS key. With the <code>aws</code> profile, the service loads the secret at startup. The laptop and the single-host compose file still pass the database password as an environment variable.</li>
-  <li>The status service issues a short-lived presigned URL when the app asks for an image.</li>
+  <li>Intake returns a 15-minute presigned URL on the 202. Status issues a fresh one when the desk reads a claim.</li>
   <li>GitHub Actions keeps the AWS keys and the Sonar token in repository secrets. The region is a repository variable.</li>
   <li>Services log claim ids and status changes. They do not log image bytes or secret values.</li>
 </ul>

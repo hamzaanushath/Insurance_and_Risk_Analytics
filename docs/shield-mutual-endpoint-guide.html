@@ -126,7 +126,7 @@
 <table>
   <thead><tr><th>Caller</th><th>Address</th><th>What it is for</th></tr></thead>
   <tbody>
-    <tr><td>Desk on the gateway</td><td><code>:8080</code></td><td>Sign in, then list holders, register a holder, submit a photo, list claims, and refresh one claim when a notice arrives</td></tr>
+    <tr><td>Desk on the gateway</td><td><code>:8080</code></td><td>Sign in, then list holders, register a holder, submit a photo, show that photo with the claim id and submitted time, list claims newest first, and refresh one claim when a notice arrives</td></tr>
     <tr><td>Developer</td><td><code>:8080/api/gateway</code></td><td>See which service a path uses, and the address Eureka returned</td></tr>
     <tr><td>Developer</td><td><code>:8761</code></td><td>Eureka page. Registration is automatic when a service starts</td></tr>
     <tr><td>Another service</td><td>Container DNS and the service port</td><td>Policy check, claim row, status read</td></tr>
@@ -185,7 +185,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:8080/api/claims</pre>
 
 <h3>GET /api/claims/{claimId}</h3>
-<p>Forwards to claims-status-service. Returns one claim. Status moves QUEUED, ASSESSING, ESTIMATED, NOTIFIED. The desk calls this for the claim named in a new notice, and leaves the other rows in place.</p>
+<p>Forwards to claims-status-service. Returns one claim, including <code>submittedAt</code> and a presigned <code>imageUrl</code> that lasts 15 minutes. Status moves QUEUED, ASSESSING, ESTIMATED, NOTIFIED. The desk calls this for the claim named in a new notice, and leaves the other rows in place.</p>
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" \
   http://localhost:8080/api/claims/eaec9ea8-be0a-4007-b925-057bcad6f623</pre>
 <pre>{"claimId":"...","policyNumber":"SM-10001","status":"NOTIFIED",
@@ -238,7 +238,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
   <li><code>GET /api/csrf</code>, then <code>POST /api/login</code>. Keep the token. The desk stores it for the rest of the browser session.</li>
   <li><code>GET /api/policies</code> lists the holders. <code>POST /api/policies</code> registers another and the new row is highlighted. <code>GET /api/policies/{policyNumber}</code> then returns that one row.</li>
   <li><code>POST /api/claims</code> returns 202 with the claim id, submitted time, and imageUrl. The desk closes the dialog and shows that photo, the id, and the submitted time on the new row.</li>
-  <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. The desk loads this once, and again when Refresh is clicked. About every 3 seconds it reads <code>GET /api/notifications</code>. A new notice loads <code>GET /api/claims/{claimId}</code> for that claim only, marks the row gold, and fades the gold after 10 seconds. The row then shows severity, costBand, and imageUrl.</li>
+  <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. Each row shows the claim id, submitted time, and photo. The desk loads this once, and again when Refresh is clicked. About every 3 seconds it reads <code>GET /api/notifications</code>. A new notice loads <code>GET /api/claims/{claimId}</code> for that claim only, marks the row gold, and fades the gold after 10 seconds. The row then shows severity, costBand, and a fresh imageUrl.</li>
 </ul>
 <p>Service registration is not an API the UI calls. Each service registers with Eureka on startup using its <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance from that registry.</p>
 

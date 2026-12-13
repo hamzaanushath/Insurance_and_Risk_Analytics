@@ -60,7 +60,7 @@ docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d
 
 ## Done when
 
-On account 1's Eureka page, `CLAIMS-RECORD-SERVICE` is UP at `<your public IP>:8083`.
+On account 1's Eureka page, `CLAIMS-RECORD-SERVICE` is UP at `<your public IP>:8083`. `GET /api/records` with no status filter returns every claim, newest `submittedAt` first, then claim id descending.
 
 ## Send to the group
 

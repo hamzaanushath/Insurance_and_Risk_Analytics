@@ -51,7 +51,7 @@ docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d
 
 On account 1's Eureka page, both `CLAIMS-STATUS-SERVICE` and `DAMAGE-ASSESSMENT-SERVICE` are UP at your public IP, on ports 8084 and 8085.
 
-After account 4 accepts a claim, the desk on account 1 follows that claim from `QUEUED` to `ASSESSING`, then `ESTIMATED`, then `NOTIFIED`. The claim body includes a `costBand` and an `imageUrl` on the real S3 host. That URL is valid for 15 minutes.
+After account 4 accepts a claim, the desk on account 1 follows that claim from `QUEUED` to `ASSESSING`, then `ESTIMATED`, then `NOTIFIED`. `GET /api/claims` returns every claim newest submitted time first, then claim id descending. Each body includes `submittedAt`. After assessment it also includes a `costBand` and an `imageUrl` on the real S3 host. That URL is valid for 15 minutes.
 
 ## Send to the group
 

@@ -128,7 +128,7 @@
     <text x="376" y="258" fill="#1C2430" font-size="12">POST /api/claims</text>
     <text x="560" y="258" fill="#6A6258" font-size="11">multipart</text>
     <text x="376" y="280" fill="#1C2430" font-size="12">Fields: policyNumber, photo</text>
-    <text x="376" y="302" fill="#1C2430" font-size="12">202 Accepted · status QUEUED</text>
+    <text x="376" y="302" fill="#1C2430" font-size="12">202 · QUEUED, submittedAt, imageUrl</text>
     <text x="376" y="324" fill="#6A6258" font-size="11">409 lapsed policy · 400 empty photo</text>
     <text x="376" y="344" fill="#8C7044" font-size="11">No database of its own</text>
 
@@ -136,10 +136,10 @@
     <text x="860" y="214" text-anchor="middle" fill="#0E1C2F" font-size="13" font-weight="600">claims-status-service · :8084</text>
     <text x="860" y="232" text-anchor="middle" fill="#3E4A59" font-size="11">Account 5 · Zazna · 32.236.159.134</text>
     <text x="716" y="258" fill="#1C2430" font-size="12">GET /api/claims</text>
-    <text x="900" y="258" fill="#6A6258" font-size="11">every claim</text>
+    <text x="860" y="258" fill="#6A6258" font-size="11">newest first</text>
     <text x="716" y="280" fill="#1C2430" font-size="12">GET /api/claims/{claimId}</text>
     <text x="716" y="302" fill="#1C2430" font-size="12">One claim after a notice</text>
-    <text x="716" y="324" fill="#6A6258" font-size="11">imageUrl lasts 15 minutes</text>
+    <text x="716" y="324" fill="#6A6258" font-size="11">submittedAt · imageUrl 15 minutes</text>
     <text x="716" y="344" fill="#8C7044" font-size="11">Presigns S3 · does not write the row</text>
 
     <text x="20" y="392" fill="#0E1C2F" font-size="13" font-weight="600">Calls the gateway does not expose</text>
@@ -160,7 +160,7 @@
     <text x="552" y="428" fill="#0E1C2F" font-size="12" font-weight="600">Status → record :8083</text>
     <text x="552" y="448" fill="#1C2430" font-size="11">GET /api/records</text>
     <text x="552" y="468" fill="#1C2430" font-size="11">GET /api/records/{claimId}</text>
-    <text x="552" y="486" fill="#3E4A59" font-size="11">List omits the status query</text>
+    <text x="552" y="486" fill="#3E4A59" font-size="11">Newest submittedAt, then id</text>
 
     <rect x="800" y="406" width="220" height="92" rx="6" fill="#F4F0E8" stroke="#0E1C2F" stroke-width="1.2"/>
     <text x="812" y="428" fill="#0E1C2F" font-size="12" font-weight="600">Record writers</text>
@@ -258,8 +258,8 @@
 
       <rect x="880" y="8" width="144" height="100" rx="6" fill="#C4A36A"/>
       <text x="892" y="28" fill="#0E1C2F" font-size="12" font-weight="600">7  202 Accepted</text>
-      <text x="892" y="50" fill="#0E1C2F" font-size="11">claimId returned</text>
-      <text x="892" y="68" fill="#1C2430" font-size="10">UI stops waiting</text>
+      <text x="892" y="50" fill="#0E1C2F" font-size="11">id, time, photo URL</text>
+      <text x="892" y="68" fill="#1C2430" font-size="10">desk shows the photo</text>
       <text x="892" y="98" fill="#0E1C2F" font-size="10">Assessment not run</text>
 
       <line x1="144" y1="58" x2="158" y2="58" stroke="#0E1C2F" stroke-width="1.4" marker-end="url(#arr2)"/>
@@ -315,10 +315,10 @@
       <text x="748" y="236" fill="#C4A36A" font-size="10">:8086 has no inbound</text>
 
       <rect x="880" y="150" width="144" height="100" rx="6" fill="#C4A36A"/>
-      <text x="892" y="170" fill="#0E1C2F" font-size="12" font-weight="600">14  Poll</text>
-      <text x="892" y="192" fill="#0E1C2F" font-size="11">GET /api/claims</text>
-      <text x="892" y="210" fill="#0E1C2F" font-size="11">/{claimId}</text>
-      <text x="892" y="236" fill="#0E1C2F" font-size="10">until NOTIFIED</text>
+      <text x="892" y="170" fill="#0E1C2F" font-size="12" font-weight="600">14  Notice</text>
+      <text x="892" y="192" fill="#0E1C2F" font-size="11">GET one claim</text>
+      <text x="892" y="210" fill="#0E1C2F" font-size="11">after a notice</text>
+      <text x="892" y="236" fill="#0E1C2F" font-size="10">gold fades in 10s</text>
 
       <line x1="144" y1="200" x2="158" y2="200" stroke="#0E1C2F" stroke-width="1.4" marker-end="url(#arr2)"/>
       <line x1="288" y1="200" x2="302" y2="200" stroke="#0E1C2F" stroke-width="1.4" marker-end="url(#arr2)"/>
@@ -349,7 +349,7 @@
       <text x="28" y="396" fill="#3E4A59" font-size="11">Lists holders. POST registers one. No queue.</text>
       <rect x="358" y="358" width="330" height="52" rx="6" fill="#F7F4EF" stroke="#0E1C2F"/>
       <text x="370" y="378" fill="#0E1C2F" font-size="12" font-weight="600">GET /api/claims</text>
-      <text x="370" y="396" fill="#3E4A59" font-size="11">Lists every claim and a 15-minute image link.</text>
+      <text x="370" y="396" fill="#3E4A59" font-size="11">Newest submitted time, then id. Photo URL included.</text>
       <rect x="700" y="358" width="324" height="52" rx="6" fill="#F7F4EF" stroke="#8C7044"/>
       <text x="712" y="378" fill="#0E1C2F" font-size="12" font-weight="600">Same claimId twice</text>
       <text x="712" y="396" fill="#3E4A59" font-size="11">No second estimate. Sweeper retries QUEUED.</text>

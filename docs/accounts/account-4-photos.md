@@ -117,7 +117,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 
 On account 1's Eureka page, `CLAIMS-INTAKE-SERVICE` is UP at `<your public IP>:8081`.
 
-An upload through the gateway returns `202`:
+An upload through the gateway returns `202` with `claimId`, `status` QUEUED, `submittedAt`, and a 15-minute `imageUrl`:
 
 ```bash
 curl -H "Authorization: Bearer <token>" \
