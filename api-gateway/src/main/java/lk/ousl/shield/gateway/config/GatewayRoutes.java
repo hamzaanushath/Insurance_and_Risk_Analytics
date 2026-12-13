@@ -53,6 +53,14 @@ public class GatewayRoutes {
     }
 
     @Bean
+    RouterFunction<ServerResponse> noticesRoute() {
+        return route("notices")
+                .GET("/api/notifications", http())
+                .filter(lb("notification-service"))
+                .build();
+    }
+
+    @Bean
     RouterFunction<ServerResponse> createPolicyRoute() {
         return route("policy-create")
                 .POST("/api/policies", http())

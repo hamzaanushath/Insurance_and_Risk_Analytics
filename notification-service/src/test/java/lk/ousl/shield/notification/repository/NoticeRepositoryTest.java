@@ -21,5 +21,6 @@ class NoticeRepositoryTest {
         notices.save(new ClaimNotice(UUID.randomUUID(), claimId, "SNS", "ready", Instant.parse("2026-12-09T08:00:00Z")));
 
         assertThat(notices.findByClaimId(claimId)).isPresent();
+        assertThat(notices.findAllByOrderBySentAtDesc()).extracting(ClaimNotice::getClaimId).contains(claimId);
     }
 }

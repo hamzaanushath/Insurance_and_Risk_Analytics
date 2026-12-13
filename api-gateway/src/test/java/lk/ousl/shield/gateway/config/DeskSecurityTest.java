@@ -61,9 +61,27 @@ class DeskSecurityTest {
         mockMvc.perform(post("/api/claims")).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/claims")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/claims/claim-1")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/notifications")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/policies").header("Authorization", "Bearer not-a-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Sign in required"));
+    }
+
+    @Test
+    void aBearerTokenReachesTheServiceWithoutTheSignInCookie() throws Exception {
+        var login = mockMvc.perform(signed(post("/api/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"Anushath\",\"password\":\"password\"}")))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = json.readTree(login.getResponse().getContentAsString()).get("token").asText();
+        assertThatThrownBy(() -> mockMvc.perform(post("/api/policies")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"policyNumber\":\"SM-10006\",\"holderName\":\"Mohamed Anushath\","
+                                + "\"vehicleRegistration\":\"BLB 4233\",\"status\":\"ACTIVE\","
+                                + "\"coverLimit\":250000,\"deductible\":12000}")))
+                .hasMessageContaining("503");
     }
 
     @Test

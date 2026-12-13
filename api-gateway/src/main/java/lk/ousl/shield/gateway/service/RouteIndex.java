@@ -24,6 +24,9 @@ public class RouteIndex {
         if ("GET".equals(method) && path.startsWith("/api/policies/")) {
             return "policy-service";
         }
+        if ("GET".equals(method) && "/api/notifications".equals(path)) {
+            return "notification-service";
+        }
         throw new IllegalArgumentException("No route for " + method + " " + path);
     }
 }

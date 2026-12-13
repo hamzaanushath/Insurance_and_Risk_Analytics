@@ -18,6 +18,7 @@ class RouteIndexTest {
         assertThat(routes.serviceFor("GET", "/api/policies")).isEqualTo("policy-service");
         assertThat(routes.serviceFor("GET", "/api/policies/SM-10001")).isEqualTo("policy-service");
         assertThat(routes.serviceFor("POST", "/api/policies")).isEqualTo("policy-service");
+        assertThat(routes.serviceFor("GET", "/api/notifications")).isEqualTo("notification-service");
     }
 
     @Test
