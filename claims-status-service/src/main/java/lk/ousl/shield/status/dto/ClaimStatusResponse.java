@@ -1,5 +1,6 @@
 package lk.ousl.shield.status.dto;
 
+import java.time.Instant;
 import java.util.UUID;
 
 public record ClaimStatusResponse(
@@ -8,5 +9,6 @@ public record ClaimStatusResponse(
         String status,
         String severity,
         String costBand,
+        Instant submittedAt,
         String imageUrl) {
 }

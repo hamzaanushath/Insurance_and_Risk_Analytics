@@ -1,6 +1,7 @@
 package lk.ousl.shield.intake.model;
 
+import java.time.Instant;
 import java.util.UUID;
 
-public record AcceptedClaim(UUID claimId, String status) {
+public record AcceptedClaim(UUID claimId, String status, Instant submittedAt, String imageUrl) {
 }

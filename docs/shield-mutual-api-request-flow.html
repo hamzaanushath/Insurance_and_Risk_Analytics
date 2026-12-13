@@ -102,7 +102,7 @@
 
     <rect x="330" y="80" width="380" height="58" rx="6" fill="#16324A"/>
     <text x="520" y="103" text-anchor="middle" fill="#F4F0E8" font-size="14" font-weight="600">API gateway · account 1 · Thasneem</text>
-    <text x="520" y="122" text-anchor="middle" fill="#C4A36A" font-size="11">Sign-in · Bearer on six routes · CSRF on POST · 7 MB</text>
+    <text x="520" y="122" text-anchor="middle" fill="#C4A36A" font-size="11">Sign-in CSRF · Bearer after · notices · 7 MB</text>
 
     <path d="M520 138 V158 H180 V188" fill="none" stroke="#0E1C2F" stroke-width="1.5" marker-end="url(#arr)"/>
     <path d="M520 138 V158 H520 V188" fill="none" stroke="#0E1C2F" stroke-width="1.5" marker-end="url(#arr)"/>
@@ -138,7 +138,7 @@
     <text x="716" y="258" fill="#1C2430" font-size="12">GET /api/claims</text>
     <text x="900" y="258" fill="#6A6258" font-size="11">every claim</text>
     <text x="716" y="280" fill="#1C2430" font-size="12">GET /api/claims/{claimId}</text>
-    <text x="716" y="302" fill="#1C2430" font-size="12">Poll until status is NOTIFIED</text>
+    <text x="716" y="302" fill="#1C2430" font-size="12">One claim after a notice</text>
     <text x="716" y="324" fill="#6A6258" font-size="11">imageUrl lasts 15 minutes</text>
     <text x="716" y="344" fill="#8C7044" font-size="11">Presigns S3 · does not write the row</text>
 
@@ -184,7 +184,7 @@
     <text x="552" y="534" fill="#0E1C2F" font-size="12" font-weight="600">Notification · :8086 closed</text>
     <text x="552" y="554" fill="#1C2430" font-size="11">Reads shield-claims-estimated</text>
     <text x="552" y="572" fill="#1C2430" font-size="11">SNS shield-claim-notifications</text>
-    <text x="552" y="590" fill="#3E4A59" font-size="11">GET /api/notifications/{claimId}</text>
+    <text x="552" y="590" fill="#3E4A59" font-size="11">GET /api/notifications</text>
 
     <rect x="800" y="512" width="220" height="92" rx="6" fill="#F7F4EF" stroke="#8C7044" stroke-width="1.4"/>
     <text x="812" y="534" fill="#0E1C2F" font-size="12" font-weight="600">Sweeper and preview</text>
@@ -196,7 +196,7 @@
 
 <section class="sheet">
   <h1>Request flow diagram</h1>
-  <p class="lead">One photograph. The upload returns as soon as the row and the queue message exist. Assessment and notification run on their own timers. A later poll only reads the row.</p>
+  <p class="lead">One photograph. The upload returns as soon as the row and the queue message exist. Assessment and notification run on their own timers. A new notice then reads that one claim.</p>
   <div class="legend">
     <span><i class="swatch" style="background:#0E1C2F"></i>Synchronous, before 202</span>
     <span><i class="swatch" style="background:#16324A"></i>Asynchronous, after 202</span>
@@ -215,7 +215,7 @@
       <text x="28" y="28" fill="#C4A36A" font-size="12" font-weight="600">1</text>
       <text x="46" y="28" fill="#F4F0E8" font-size="12" font-weight="600">Upload</text>
       <text x="28" y="50" fill="#F4F0E8" font-size="11">POST /api/claims</text>
-      <text x="28" y="68" fill="#E7E1D6" font-size="10">Bearer + CSRF</text>
+      <text x="28" y="68" fill="#E7E1D6" font-size="10">Bearer token</text>
       <text x="28" y="84" fill="#E7E1D6" font-size="10">policy + photo</text>
       <text x="28" y="98" fill="#C4A36A" font-size="10">UI → gateway</text>
 
@@ -270,7 +270,7 @@
       <line x1="864" y1="58" x2="878" y2="58" stroke="#0E1C2F" stroke-width="1.4" marker-end="url(#arr2)"/>
 
       <path d="M952 108 V128 H80 V148" fill="none" stroke="#0E1C2F" stroke-width="1.4" marker-end="url(#arr2)"/>
-      <text x="520" y="124" text-anchor="middle" fill="#6A6258" font-size="11">Workers run on a timer. The poll does not start them.</text>
+      <text x="520" y="124" text-anchor="middle" fill="#6A6258" font-size="11">Workers run on a timer. A notice reads one claim.</text>
 
       <rect x="16" y="150" width="128" height="100" rx="6" fill="#16324A"/>
       <text x="28" y="170" fill="#C4A36A" font-size="12" font-weight="600">8</text>

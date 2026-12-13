@@ -593,7 +593,7 @@
     </tr>
     <tr>
       <td class="svc">claims-status-service</td>
-      <td>Read API the mobile app polls: status, severity, cost band, and a short-lived image link.</td>
+      <td>Read API for one claim or the list: status, severity, cost band, and a short-lived image link.</td>
       <td>Claims record, S3 presigned URL.</td>
       <td>No database of its own.</td>
     </tr>
@@ -656,7 +656,7 @@
 <p>Policy, claims-record, notification, and the gateway open a database, so their <code>repository</code> packages contain the Spring Data interfaces. The gateway’s repository is the desk users in <code>notificationdb</code>. The other services keep the same folder so the layout stays uniform. Gateway routes and the sign-in filter live in <code>config</code>. The desk page is in <code>src/main/resources/static</code>. The discovery server enables Eureka in its application class and <code>application.yaml</code>.</p>
 
 <h1 id="s6"><span class="num">06</span>Processing sequence</h1>
-<p>The desk on the API gateway is the caller. Sign in with <code>POST /api/login</code> after <code>GET /api/csrf</code>. The six policy and claim routes then send <code>Authorization: Bearer</code>. A POST also sends the CSRF cookie. Upload is asynchronous. Status is a poll. The gateway looks up intake and status through the discovery server. Calls between services do not use the token.</p>
+<p>The desk on the API gateway is the caller. Sign in with <code>POST /api/login</code> after <code>GET /api/csrf</code>. Policy, claim, and notice routes then send <code>Authorization: Bearer</code>. Login needs the CSRF cookie. A later POST that sends the bearer token does not. Upload is asynchronous. A new notice reloads that one claim. The gateway looks up intake, status, and notification through the discovery server. Calls between services do not use the token.</p>
 <table>
   <thead>
     <tr><th>Call</th><th>Service</th><th>Result</th></tr>
@@ -664,10 +664,12 @@
   <tbody>
     <tr><td>GET /api/csrf</td><td>api-gateway</td><td>CSRF header name, token, and cookie. Open.</td></tr>
     <tr><td>POST /api/login</td><td>api-gateway</td><td>Bearer token for Thasneem, Ashan, Fazna, Anushath, or Zazna. Password <code>password</code>. 401 if it does not match.</td></tr>
-    <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id and status QUEUED. Requires the bearer token and the CSRF cookie.</td></tr>
+    <tr><td>POST /api/claims</td><td>api-gateway to claims-intake-service</td><td>202 Accepted, with claim id, status QUEUED, submitted time, and a 15-minute image URL. Requires the bearer token.</td></tr>
     <tr><td>GET /api/claims</td><td>api-gateway to claims-status-service</td><td>Every claim, with status, severity, cost band, and a presigned image URL. Requires the bearer token.</td></tr>
     <tr><td>GET /api/claims/{claimId}</td><td>api-gateway to claims-status-service</td><td>Current status, severity, cost band, and a presigned image URL. Requires the bearer token.</td></tr>
-    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409. Requires the bearer token and the CSRF cookie.</td></tr>
+    <tr><td>POST /api/policies</td><td>api-gateway to policy-service</td><td>201 Created. Registers a policy holder. A duplicate policy number returns 409. Requires the bearer token.</td></tr>
+    <tr><td>GET /api/notifications</td><td>api-gateway to notification-service</td><td>Stored notices, newest first. The desk reads this about every 3 seconds.</td></tr>
+    <tr><td>GET /api/notifications/{claimId}</td><td>api-gateway to notification-service</td><td>One stored notice. 404 if that claim has not been notified.</td></tr>
     <tr><td>GET /api/policies</td><td>api-gateway to policy-service</td><td>Every policy holder. Requires the bearer token.</td></tr>
     <tr><td>GET /api/policies/{policyNumber}</td><td>api-gateway to policy-service</td><td>Policy summary. Intake calls the same path on port 8082 before a claim is stored, without the desk token.</td></tr>
   </tbody>
@@ -679,10 +681,10 @@
   <li>Intake asks policy-service. A lapsed policy is rejected before any object or row is written.</li>
   <li>Intake stores the image in S3 at <code>claims/{year}/{month}/{claimId}.jpg</code>.</li>
   <li>Intake asks claims-record-service to commit a row with status QUEUED. The commit finishes before the HTTP response.</li>
-  <li>Intake sends one message to the queue <code>shield-claims-intake</code> and returns 202 with the claim id.</li>
+  <li>Intake sends one message to the queue <code>shield-claims-intake</code> and returns 202 with the claim id, submitted time, and a 15-minute photo URL.</li>
   <li>The assessment worker receives the message, sets ASSESSING, calls Rekognition, and sets ESTIMATED with a severity and a cost band.</li>
   <li>The worker publishes to <code>shield-claims-estimated</code>. The notification service writes a notification row, publishes to SNS, and sets NOTIFIED.</li>
-  <li>The app polls the status service until the claim leaves QUEUED.</li>
+  <li>The desk reads the notice list. A new notice loads that one claim and shows severity, cost band, and the image link. The gold mark fades after 10 seconds.</li>
 </ol>
 
 <h2>Work message</h2>
@@ -759,7 +761,7 @@
 
 <h2>Policy and notification</h2>
 <p>Policy rows live in <code>policydb</code>: policy number, holder name, vehicle registration, status (ACTIVE or LAPSED), cover limit, and deductible. <code>POST /api/policies</code> on the gateway registers a holder. A small seed set is loaded when the table is empty so the upload path can be demonstrated before any holder is created. Desk users live in <code>notificationdb</code>, table <code>users</code>: user id, full name, password hash, last accessed, and created at. The five names are seeded when that table is empty. The typed password is <code>password</code>.</p>
-<p>Notification rows live in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The mobile app does not depend on the SNS delivery itself. It learns the outcome by polling claim status.</p>
+<p>Notification rows live in <code>notificationdb</code>: notification id, claim id, channel, message, and sent time. The desk does not depend on the SNS delivery itself. It learns the outcome from <code>GET /api/notifications</code>, then reads that one claim.</p>
 
 <h2>Queues</h2>
 <table>

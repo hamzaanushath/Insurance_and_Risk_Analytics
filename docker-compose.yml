@@ -101,6 +101,7 @@ services:
     environment:
       EUREKA_URL: http://discovery-server:8761/eureka
       APP_AWS_ENDPOINT: http://localstack:4566
+      APP_AWS_PUBLIC_ENDPOINT: http://localhost:4566
       APP_AWS_ACCESS_KEY: test
       APP_AWS_SECRET_KEY: test
       APP_POLICY_URL: http://policy-service:8082

@@ -3,6 +3,7 @@ package lk.ousl.shield.status.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lk.ousl.shield.status.client.ImageLink;
@@ -24,8 +25,9 @@ class StatusServiceTest {
     @Test
     void returnsTheCostBandAndAPresignedImageLink() {
         UUID claimId = UUID.randomUUID();
+        Instant submittedAt = Instant.parse("2026-12-13T08:15:00Z");
         when(records.get(claimId)).thenReturn(new StoredClaim(
-                claimId, "SM-10001", "claims/a.jpg", "ESTIMATED", "MODERATE", "LKR 75000-200000"));
+                claimId, "SM-10001", "claims/a.jpg", "ESTIMATED", "MODERATE", "LKR 75000-200000", submittedAt));
         when(images.presign("claims/a.jpg")).thenReturn("https://photos.example/claims/a.jpg");
 
         var response = new StatusService(records, images).get(claimId);
@@ -33,13 +35,15 @@ class StatusServiceTest {
         assertThat(response.status()).isEqualTo("ESTIMATED");
         assertThat(response.costBand()).isEqualTo("LKR 75000-200000");
         assertThat(response.imageUrl()).contains("claims/a.jpg");
+        assertThat(response.submittedAt()).isEqualTo(submittedAt);
     }
 
     @Test
     void listsEveryClaimWithAnImageLink() {
         UUID claimId = UUID.randomUUID();
+        Instant submittedAt = Instant.parse("2026-12-13T08:15:00Z");
         when(records.list()).thenReturn(List.of(new StoredClaim(
-                claimId, "SM-10001", "claims/a.jpg", "QUEUED", null, null)));
+                claimId, "SM-10001", "claims/a.jpg", "QUEUED", null, null, submittedAt)));
         when(images.presign("claims/a.jpg")).thenReturn("https://photos.example/claims/a.jpg");
 
         var response = new StatusService(records, images).list();
@@ -48,5 +52,6 @@ class StatusServiceTest {
         assertThat(response.get(0).claimId()).isEqualTo(claimId);
         assertThat(response.get(0).status()).isEqualTo("QUEUED");
         assertThat(response.get(0).imageUrl()).contains("claims/a.jpg");
+        assertThat(response.get(0).submittedAt()).isEqualTo(submittedAt);
     }
 }

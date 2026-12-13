@@ -1,8 +1,10 @@
 package lk.ousl.shield.intake.config;
 
 import java.net.URI;
+import java.time.Duration;
 import lk.ousl.shield.intake.client.ClaimQueue;
 import lk.ousl.shield.intake.client.ObjectStorage;
+import lk.ousl.shield.intake.client.PhotoLink;
 import lk.ousl.shield.intake.dto.ClaimMessage;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -13,7 +15,11 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
+import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 import software.amazon.awssdk.services.sqs.model.GetQueueUrlRequest;
@@ -41,6 +47,29 @@ public class AwsConfig {
         }
         applyCredentials(builder, aws);
         return builder.build();
+    }
+
+    @Bean
+    S3Presigner s3Presigner(AwsSettings aws) {
+        var builder = S3Presigner.builder().region(Region.of(aws.region()));
+        String endpoint = firstPresent(aws.publicEndpoint(), aws.endpoint());
+        if (endpoint != null) {
+            builder.endpointOverride(URI.create(endpoint))
+                    .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build());
+        }
+        if (present(aws.accessKey()) && present(aws.secretKey())) {
+            builder.credentialsProvider(StaticCredentialsProvider.create(
+                    AwsBasicCredentials.create(aws.accessKey(), aws.secretKey())));
+        }
+        return builder.build();
+    }
+
+    @Bean
+    PhotoLink photoLink(S3Presigner presigner, AwsSettings aws) {
+        return key -> presigner.presignGetObject(GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(15))
+                .getObjectRequest(GetObjectRequest.builder().bucket(aws.bucket()).key(key).build())
+                .build()).url().toString();
     }
 
     @Bean
@@ -77,6 +106,16 @@ public class AwsConfig {
             builder.credentialsProvider(StaticCredentialsProvider.create(
                     AwsBasicCredentials.create(aws.accessKey(), aws.secretKey())));
         }
+    }
+
+    private static String firstPresent(String preferred, String fallback) {
+        if (present(preferred)) {
+            return preferred;
+        }
+        if (present(fallback)) {
+            return fallback;
+        }
+        return null;
     }
 
     private static boolean present(String value) {

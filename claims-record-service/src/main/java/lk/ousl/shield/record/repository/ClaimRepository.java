@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ClaimRepository extends JpaRepository<ClaimRecord, UUID> {
 
+    List<ClaimRecord> findAllByOrderBySubmittedAtDescIdDesc();
+
     List<ClaimRecord> findByStatus(ClaimStatus status);
 }

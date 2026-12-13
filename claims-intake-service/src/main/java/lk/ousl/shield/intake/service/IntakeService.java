@@ -5,6 +5,7 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 import lk.ousl.shield.intake.client.ClaimQueue;
 import lk.ousl.shield.intake.client.ObjectStorage;
+import lk.ousl.shield.intake.client.PhotoLink;
 import lk.ousl.shield.intake.client.PolicyClient;
 import lk.ousl.shield.intake.client.RecordClient;
 import lk.ousl.shield.intake.config.AwsSettings;
@@ -22,13 +23,15 @@ public class IntakeService {
     private final RecordClient records;
     private final ClaimQueue queue;
     private final AwsSettings aws;
+    private final PhotoLink photos;
 
-    public IntakeService(PolicyClient policies, ObjectStorage storage, RecordClient records, ClaimQueue queue, AwsSettings aws) {
+    public IntakeService(PolicyClient policies, ObjectStorage storage, RecordClient records, ClaimQueue queue, AwsSettings aws, PhotoLink photos) {
         this.policies = policies;
         this.storage = storage;
         this.records = records;
         this.queue = queue;
         this.aws = aws;
+        this.photos = photos;
     }
 
     public AcceptedClaim submit(String policyNumber, byte[] photo, String contentType) {
@@ -46,6 +49,6 @@ public class IntakeService {
         storage.store(key, photo, contentType == null ? "image/jpeg" : contentType);
         records.create(claimId, policyNumber, aws.bucket(), key, submittedAt);
         queue.send(new ClaimMessage(claimId, policyNumber, aws.bucket(), key, submittedAt.toString()));
-        return new AcceptedClaim(claimId, "QUEUED");
+        return new AcceptedClaim(claimId, "QUEUED", submittedAt, photos.link(key));
     }
 }

@@ -26,6 +26,7 @@ app:
     secret-key: ${APP_AWS_SECRET_KEY:}
     bucket: ${APP_AWS_BUCKET:shield-claim-images}
     intake-queue: shield-claims-intake
+    public-endpoint: ${APP_AWS_PUBLIC_ENDPOINT:}
 
 management:
   endpoints:

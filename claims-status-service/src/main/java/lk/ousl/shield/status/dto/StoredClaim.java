@@ -1,5 +1,6 @@
 package lk.ousl.shield.status.dto;
 
+import java.time.Instant;
 import java.util.UUID;
 
 public record StoredClaim(
@@ -8,5 +9,6 @@ public record StoredClaim(
         String s3Key,
         String status,
         String severity,
-        String costBand) {
+        String costBand,
+        Instant submittedAt) {
 }

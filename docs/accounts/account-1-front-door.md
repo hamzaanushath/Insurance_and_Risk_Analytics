@@ -106,7 +106,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
 - After sign-in, `GET /api/policies` with `Authorization: Bearer` lists the holders once account 2 is up.
 - `GET /api/policies/SM-10001` returns the seeded holder.
 - `GET /api/claims` lists every claim.
-- A photo upload to `POST /api/claims`, with the bearer token and the CSRF cookie from `GET /api/csrf`, returns `202`, and the later poll reaches `NOTIFIED`.
+- A photo upload to `POST /api/claims`, with the bearer token, returns `202`. The desk then reads `GET /api/notifications` and shows that claim as `NOTIFIED`.
 
 ## Send to the group
 

@@ -124,6 +124,8 @@ button:disabled { opacity: 0.55; cursor: wait; }
   background: #f4f0e8;
   border: 1px solid #e0d8cc;
 }
+.claim-line > span { min-width: 0; }
+.claim-line .muted { overflow-wrap: anywhere; }
 .claim-line {
   display: grid;
   grid-template-columns: 64px 1fr;

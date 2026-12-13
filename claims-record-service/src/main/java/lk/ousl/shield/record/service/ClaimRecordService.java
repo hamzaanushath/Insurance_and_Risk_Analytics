@@ -55,7 +55,7 @@ public class ClaimRecordService {
     }
 
     public List<ClaimResponse> all() {
-        return claims.findAll().stream().map(ClaimResponse::from).toList();
+        return claims.findAllByOrderBySubmittedAtDescIdDesc().stream().map(ClaimResponse::from).toList();
     }
 
     public List<ClaimResponse> byStatus(ClaimStatus status) {

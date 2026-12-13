@@ -180,7 +180,7 @@
   <li>Intake sends one message to <code>shield-claims-intake</code> and returns 202. The message holds the claim id and the S3 key, not the image bytes.</li>
   <li>Assessment, capped at two messages, sets ASSESSING, calls Rekognition, then sets ESTIMATED with severity and cost band, and publishes <code>shield-claims-estimated</code>.</li>
   <li>Notification publishes one SNS message, stores one notification row, and sets NOTIFIED. A second message for the same claim is ignored.</li>
-  <li>The app polls status until the claim is NOTIFIED, then shows severity, cost band, and a 15-minute image URL.</li>
+  <li>The desk reads the notice list. A new notice loads that one claim, shows severity, cost band, and a 15-minute image URL, and fades the gold highlight after 10 seconds.</li>
 </ol>
 <pre>{
   "claimId": "3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904",
@@ -189,12 +189,12 @@
   "s3Key": "claims/2026/12/3f1c2a40-7b1e-4d0a-9c2e-6a8b0d11e904.jpg",
   "submittedAt": "2026-12-08T13:30:00Z"
 }</pre>
-<p>SQS delivers at least once. <code>claimId</code> is the idempotency key. Visibility timeout is 30 seconds. After three failed receives the message moves to <code>shield-claims-intake-dlq</code> and the claim is marked FAILED. The row and the photograph remain. Retention on the intake queue is four days. A sweeper in intake republishes QUEUED rows every 60 seconds. Assessment and notification poll every 2 seconds. A UI poll does not start that work.</p>
+<p>SQS delivers at least once. <code>claimId</code> is the idempotency key. Visibility timeout is 30 seconds. After three failed receives the message moves to <code>shield-claims-intake-dlq</code> and the claim is marked FAILED. The row and the photograph remain. Retention on the intake queue is four days. A sweeper in intake republishes QUEUED rows every 60 seconds. Assessment and notification read their queues every 2 seconds. Opening the claims list does not start that work.</p>
 <p>On the laptop, Rekognition is stubbed: every photo is Bumper and Dent, severity MODERATE, cost band LKR 75000-200000. On account 5, <code>APP_REKOGNITION_MODE=aws</code>. Glass or windshield is HIGH, LKR 200000-500000. A scratch without bumper or dent is LOW, LKR 25000-75000. Anything else is MODERATE, LKR 75000-200000. <code>GET /api/assessment/preview?labels=glass</code> on port 8085 runs those rules without a photo.</p>
 
 <h2>Stored data</h2>
 <p>Policy rows, in <code>policydb</code>: policy number, holder name, vehicle registration, status ACTIVE or LAPSED, cover limit, deductible. When the table is empty the seeder inserts <code>SM-10001</code> A. Perera, ACTIVE, <code>WP-CAB-1001</code>, cover 5000000, deductible 25000, and <code>SM-10002</code> N. Silva, LAPSED, <code>WP-CAB-1002</code>, cover 3000000, deductible 25000. Claims have no seed. A claim exists only after <code>POST /api/claims</code>.</p>
-<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, createdAt, updatedAt. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, status, and sent time. The same database holds the <code>users</code> table: user id, full name, password hash, last accessed, and created at. The five rows are Thasneem, Ashan, Fazna, Anushath, and Zazna, inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. The desk learns a claim outcome by polling status. SNS is the notice to the topic, and the page does not wait on it.</p>
+<p>Claim rows, in <code>claimsdb</code>: claimId, policyNumber, s3Bucket, s3Key, status, labels, severity, costBand, createdAt, updatedAt. Notification rows, in <code>notificationdb</code>: notification id, claim id, channel, message, and sent time. The same database holds the <code>users</code> table: user id, full name, password hash, last accessed, and created at. The five rows are Thasneem, Ashan, Fazna, Anushath, and Zazna, inserted only when the table is empty. The typed password is <code>password</code>. The column stores a BCrypt hash. The desk learns a claim outcome from <code>GET /api/notifications</code>, then reads that one claim. SNS is the notice to the topic, and the page does not wait on the publish.</p>
 <table>
   <thead><tr><th>Queue</th><th>Producer</th><th>Consumer</th></tr></thead>
   <tbody>
@@ -218,7 +218,7 @@
 
 <p class="kicker">03</p>
 <h1>Endpoints</h1>
-<p>The desk is served by the gateway at <code>/</code>. Local base URL <code>http://localhost:8080</code>. Lab base URL, account 1, Thasneem: <code>http://3.104.193.200:8080</code>. Record, assessment, and notification are not on the gateway. <code>GET /api/csrf</code> and <code>POST /api/login</code> are answered by the gateway. The six rows below require <code>Authorization: Bearer</code>. A POST also sends the <code>XSRF-TOKEN</code> cookie and the <code>X-XSRF-TOKEN</code> header. A call without a token returns 401. A POST without the cookie returns 403. Service-to-service calls do not send the token.</p>
+<p>The desk is served by the gateway at <code>/</code>. Local base URL <code>http://localhost:8080</code>. Lab base URL, account 1, Thasneem: <code>http://3.104.193.200:8080</code>. Record and assessment are not on the gateway. Notice reads are. <code>GET /api/csrf</code> and <code>POST /api/login</code> are answered by the gateway. Login needs the CSRF cookie. The policy, claim, and notice rows below require <code>Authorization: Bearer</code>. A bearer token is enough for a later POST. A call without a token returns 401. A POST with neither the cookie nor the bearer token returns 403. Service-to-service calls do not send the token.</p>
 <table>
   <thead><tr><th>Call</th><th>Forwards to</th><th>Result</th></tr></thead>
   <tbody>
@@ -227,23 +227,26 @@
     <tr><td><code>GET /api/policies</code></td><td>policy-service</td><td>Every policy holder</td></tr>
     <tr><td><code>POST /api/policies</code></td><td>policy-service</td><td>201 and the stored row. 409 if the number exists. 400 if a field is missing, the number is longer than 32 characters, or status is not ACTIVE or LAPSED</td></tr>
     <tr><td><code>GET /api/policies/{policyNumber}</code></td><td>policy-service</td><td>One holder. 404 if unknown. Intake accepts a claim only when status is ACTIVE</td></tr>
-    <tr><td><code>POST /api/claims</code></td><td>claims-intake-service</td><td>Multipart fields <code>policyNumber</code> and <code>photo</code>. 202 with claimId and QUEUED. 409 if lapsed. 400 if the photo is empty</td></tr>
-    <tr><td><code>GET /api/claims</code></td><td>claims-status-service</td><td>Every claim, including a 15-minute <code>imageUrl</code>. Status reads record <code>GET /api/records</code> with no status filter</td></tr>
-    <tr><td><code>GET /api/claims/{claimId}</code></td><td>claims-status-service</td><td>One claim. Poll until NOTIFIED</td></tr>
+    <tr><td><code>POST /api/claims</code></td><td>claims-intake-service</td><td>Multipart fields <code>policyNumber</code> and <code>photo</code>. 202 with claimId, QUEUED, submittedAt, and a 15-minute imageUrl. 409 if lapsed. 400 if the photo is empty</td></tr>
+    <tr><td><code>GET /api/claims</code></td><td>claims-status-service</td><td>Every claim, newest submitted time first, then claim id descending, including submittedAt and a 15-minute <code>imageUrl</code>. Status reads record <code>GET /api/records</code> with no status filter</td></tr>
+    <tr><td><code>GET /api/claims/{claimId}</code></td><td>claims-status-service</td><td>One claim. The desk calls this when a new notice names that claim</td></tr>
+    <tr><td><code>GET /api/notifications</code></td><td>notification-service</td><td>Stored notices, newest first. The desk reads this about every 3 seconds</td></tr>
+    <tr><td><code>GET /api/notifications/{claimId}</code></td><td>notification-service</td><td>One stored notice. 404 if that claim has not been notified</td></tr>
   </tbody>
 </table>
 <pre>CSRF=$(curl -s -c cookies.txt -b cookies.txt http://3.104.193.200:8080/api/csrf | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
 curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H 'Content-Type: application/json' \
   -d '{"userId":"Thasneem","password":"password"}' http://3.104.193.200:8080/api/login
 curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/policies
-curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
+curl -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
   -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://3.104.193.200:8080/api/policies
-curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer &lt;token&gt;" \
+curl -H "Authorization: Bearer &lt;token&gt;" \
   -F policyNumber=SM-10001 -F photo=@crash.jpg http://3.104.193.200:8080/api/claims
 curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/claims
-curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/claims/&lt;claimId&gt;</pre>
-<p>A developer can also call <code>GET /api/gateway/routes</code> (the six UI routes) and <code>GET /api/gateway/services/{serviceId}</code> on port 8080, and open Eureka at port 8761. <code>GET /api/registry</code> on 8761 is a short description of discovery. <code>GET /actuator/health</code> is on every process.</p>
+curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/claims/&lt;claimId&gt;
+curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/notifications</pre>
+<p>A developer can also call <code>GET /api/gateway/routes</code> and <code>GET /api/gateway/services/{serviceId}</code> on port 8080, and open Eureka at port 8761. <code>GET /api/registry</code> on 8761 is a short description of discovery. <code>GET /actuator/health</code> is on every process.</p>
 <table>
   <thead><tr><th>Internal call</th><th>Port</th><th>Who uses it</th></tr></thead>
   <tbody>
@@ -251,12 +254,12 @@ curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/clai
     <tr><td><code>GET /api/records?status=QUEUED</code></td><td>8083</td><td>Intake sweeper</td></tr>
     <tr><td><code>POST /api/records</code></td><td>8083</td><td>Intake, after the photo is stored. Same claimId returns the existing row</td></tr>
     <tr><td><code>PUT /api/records/{claimId}</code></td><td>8083</td><td>Assessment sets ASSESSING then ESTIMATED. Notification sets NOTIFIED. Omitted estimate fields are kept</td></tr>
-    <tr><td><code>GET /api/records/{claimId}</code></td><td>8083</td><td>Assessment, to skip a claim already ESTIMATED or NOTIFIED. Status, for one poll</td></tr>
-    <tr><td><code>GET /api/notifications/{claimId}</code></td><td>8086</td><td>Read the stored SNS notice. 404 if that claim has not been notified</td></tr>
+    <tr><td><code>GET /api/records/{claimId}</code></td><td>8083</td><td>Assessment, to skip a claim already ESTIMATED or NOTIFIED. Status, to build one claim</td></tr>
+    <tr><td><code>GET /api/notifications</code> and <code>GET /api/notifications/{claimId}</code></td><td>8086</td><td>The same notice reads the gateway forwards. 404 on one claim if it has not been notified</td></tr>
     <tr><td><code>GET /api/policies</code> and <code>GET /api/policies/{policyNumber}</code></td><td>8082</td><td>Direct policy read. Intake calls <code>http://policy-service:8082</code> inside Compose, and Ashan’s public address in the lab</td></tr>
   </tbody>
 </table>
-<p>Order the desk follows: load the CSRF cookie, sign in, list or register holders, upload and keep the claim id from the 202, list claims every two seconds, and highlight a row whose status changed. Each service registers with Eureka using <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance. With the <code>aws</code> profile, Eureka publishes <code>EUREKA_INSTANCE_IP_ADDRESS</code>, which must be the instance public IP. A <code>172.x</code> address means the other accounts cannot call that service.</p>
+<p>Order the desk follows: load the CSRF cookie, sign in, list or register holders, upload a photo, show the returned photo with the claim id and submitted time, then watch <code>GET /api/notifications</code>. A new notice reloads that claim, marks it gold, and fades the gold after 10 seconds. The claims list is newest submitted time first, then claim id descending. Each service registers with Eureka using <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance. With the <code>aws</code> profile, Eureka publishes <code>EUREKA_INSTANCE_IP_ADDRESS</code>, which must be the instance public IP. A <code>172.x</code> address means the other accounts cannot call that service.</p>
 
 <p class="kicker">04</p>
 <h1>The five accounts</h1>
@@ -279,7 +282,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" http://3.104.193.200:8080/api/clai
   <li>Account 5 starts after the record address and the key exist.</li>
   <li>Account 1 starts notification last, after the record address and the topic ARN exist.</li>
 </ol>
-<p>The finish line is the desk at <code>http://3.104.193.200:8080</code>. Sign in as one of the five names with password <code>password</code>. A photo posted to <code>/api/claims</code> returns 202, then a poll reaches NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims. Both need the bearer token.</p>
+<p>The finish line is the desk at <code>http://3.104.193.200:8080</code>. Sign in as one of the five names with password <code>password</code>. A photo posted to <code>/api/claims</code> returns 202, then a notice shows that claim as NOTIFIED. <code>GET /api/policies</code> lists holders. <code>GET /api/claims</code> lists claims. Both need the bearer token.</p>
 
 <h2>Every EC2 host</h2>
 <p>Amazon Linux 2023, t3.micro, a public IPv4 address. A t3.micro cannot compile the images. Build on a laptop or in GitHub Actions, then pull.</p>
@@ -362,7 +365,7 @@ docker compose --env-file deploy/env/account-3.env -f deploy/account-3.yml up -d
 <p><code>claims-status-service</code> on 8084 and <code>damage-assessment-service</code> on 8085. No database. <code>DISCOVERY_PUBLIC_IP</code> is <code>3.104.193.200</code>. <code>RECORD_PUBLIC_IP</code> is <code>54.253.6.39</code>. <code>APP_AWS_BUCKET</code> is <code>shield-claim-images</code>. <code>APP_REKOGNITION_MODE</code> is <code>aws</code> in <code>deploy/account-5.yml</code>. Queues are looked up by name. This account does not create them.</p>
 <pre>docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
-<p>Done when both services are UP on 8084 and 8085 and a poll through account 1 reaches NOTIFIED with a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
+<p>Done when both services are UP on 8084 and 8085 and the desk on account 1 reaches NOTIFIED with a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. Send <code>32.236.159.134</code> to accounts 1 and 3.</p>
 
 <h2>Who pulls again</h2>
 <p>A new image must be built and pushed before a host pulls it. Sign-in, the desk, and the users table are in the <code>api-gateway</code> image. Account 4 pushes that image. Account 1 pulls it and recreates the gateway with the existing <code>NOTIFICATION_DB_URL</code> and <code>notification_db_credentials</code>. No new database, secret, or security group. Accounts 2, 3, and 5 keep their current containers for this change. For the earlier list endpoints, also pull <code>policy-service</code> on account 2, <code>claims-record-service</code> on account 3, and <code>claims-status-service</code> on account 5. Update the compose file on the host before <code>up -d</code>, because an old file still injects passwords and keys, and those environment variables override the secret. Leave discovery running.</p>

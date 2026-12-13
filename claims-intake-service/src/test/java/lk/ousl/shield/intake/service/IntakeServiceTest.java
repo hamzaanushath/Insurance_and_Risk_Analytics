@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import lk.ousl.shield.intake.client.ClaimQueue;
 import lk.ousl.shield.intake.client.ObjectStorage;
+import lk.ousl.shield.intake.client.PhotoLink;
 import lk.ousl.shield.intake.client.PolicyClient;
 import lk.ousl.shield.intake.client.RecordClient;
 import lk.ousl.shield.intake.config.AwsSettings;
@@ -30,17 +31,22 @@ class IntakeServiceTest {
     private RecordClient records;
     @Mock
     private ClaimQueue queue;
+    @Mock
+    private PhotoLink photos;
 
-    private final AwsSettings aws = new AwsSettings("us-east-1", "", "", "", "shield-claim-images", "shield-claims-intake");
+    private final AwsSettings aws = new AwsSettings("us-east-1", "", "", "", "shield-claim-images", "shield-claims-intake", "");
 
     @Test
     void activePolicyStoresThePhotoThenTheRowThenTheQueueMessage() {
         when(policies.get("SM-10001")).thenReturn(new PolicyView("SM-10001", "A. Perera", "WP-CAB-1001", "ACTIVE"));
+        when(photos.link(any())).thenReturn("https://photos.example/claims/a.jpg");
 
-        var accepted = new IntakeService(policies, storage, records, queue, aws)
+        var accepted = new IntakeService(policies, storage, records, queue, aws, photos)
                 .submit("SM-10001", new byte[] {1, 2, 3}, "image/jpeg");
 
         assertThat(accepted.status()).isEqualTo("QUEUED");
+        assertThat(accepted.submittedAt()).isNotNull();
+        assertThat(accepted.imageUrl()).isEqualTo("https://photos.example/claims/a.jpg");
         verify(storage).store(org.mockito.ArgumentMatchers.contains(accepted.claimId().toString()), any(), any());
         verify(records).create(org.mockito.ArgumentMatchers.eq(accepted.claimId()), org.mockito.ArgumentMatchers.eq("SM-10001"), any(), any(), any());
         verify(queue).send(any());
@@ -50,7 +56,7 @@ class IntakeServiceTest {
     void lapsedPolicyIsRejectedBeforeAnyWrite() {
         when(policies.get("SM-10002")).thenReturn(new PolicyView("SM-10002", "N. Silva", "WP-CAB-1002", "LAPSED"));
 
-        assertThatThrownBy(() -> new IntakeService(policies, storage, records, queue, aws)
+        assertThatThrownBy(() -> new IntakeService(policies, storage, records, queue, aws, photos)
                 .submit("SM-10002", new byte[] {1}, "image/jpeg"))
                 .isInstanceOf(PolicyNotCoveredException.class);
         verify(storage, never()).store(any(), any(), any());

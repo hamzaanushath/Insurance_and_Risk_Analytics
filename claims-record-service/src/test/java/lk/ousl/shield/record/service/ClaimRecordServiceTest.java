@@ -63,7 +63,7 @@ class ClaimRecordServiceTest {
     void listsEveryClaim() {
         UUID claimId = UUID.randomUUID();
         ClaimRecord existing = new ClaimRecord(claimId, "SM-10001", "shield-claim-images", "claims/a.jpg", Instant.parse("2026-12-09T08:00:00Z"));
-        when(claims.findAll()).thenReturn(List.of(existing));
+        when(claims.findAllByOrderBySubmittedAtDescIdDesc()).thenReturn(List.of(existing));
 
         var response = new ClaimRecordService(claims).all();
 

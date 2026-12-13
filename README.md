@@ -31,7 +31,7 @@ Docker Compose starts PostgreSQL, LocalStack (S3, SQS, SNS) and all eight servic
 docker compose up --build
 ```
 
-Open `http://localhost:8080` for the desk. Sign in with a user id of `Thasneem`, `Ashan`, `Fazna`, `Anushath`, or `Zazna`, and the password `password`. The same calls from curl need that token. A POST also sends the CSRF cookie from `GET /api/csrf`. Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. A duplicate policy number returns `409`.
+Open `http://localhost:8080` for the desk. Sign in with a user id of `Thasneem`, `Ashan`, `Fazna`, `Anushath`, or `Zazna`, and the password `password`. Login sends the CSRF cookie from `GET /api/csrf`. Later calls send `Authorization: Bearer`. A bearer token is enough for `POST /api/policies` and `POST /api/claims`. Seeded policies: `SM-10001` is active, `SM-10002` is lapsed. A duplicate policy number returns `409`.
 
 ```bash
 CSRF=$(curl -s -c cookies.txt -b cookies.txt http://localhost:8080/api/csrf | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
@@ -39,15 +39,16 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H 'Content-Type: ap
   -d '{"userId":"Thasneem","password":"password"}' \
   http://localhost:8080/api/login
 curl -H "Authorization: Bearer <token>" http://localhost:8080/api/policies
-curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+curl -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
   -d '{"policyNumber":"SM-10003","holderName":"K. Fernando","vehicleRegistration":"WP-CAB-1003","status":"ACTIVE","coverLimit":4000000,"deductible":25000}' \
   http://localhost:8080/api/policies
-curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" -H "Authorization: Bearer <token>" -F policyNumber=SM-10003 -F photo=@photo.jpg http://localhost:8080/api/claims
+curl -H "Authorization: Bearer <token>" -F policyNumber=SM-10003 -F photo=@photo.jpg http://localhost:8080/api/claims
 curl -H "Authorization: Bearer <token>" http://localhost:8080/api/claims
 curl -H "Authorization: Bearer <token>" http://localhost:8080/api/claims/<claimId>
+curl -H "Authorization: Bearer <token>" http://localhost:8080/api/notifications
 ```
 
-The upload returns `202` with a `claimId`. `GET /api/claims` lists every claim. Poll one claim until `status` is `ESTIMATED` or `NOTIFIED`. A lapsed policy returns `409` and nothing is stored. The full call list is in [docs/Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf).
+The upload returns `202` with a `claimId`, `submittedAt`, and a 15-minute `imageUrl`. The desk shows that photo, the id, and the submitted time on the new row. The claims list is newest submitted time first, then claim id descending. It then reads `GET /api/notifications` about every 3 seconds. A new notice loads only that claim, marks the row gold, and fades the gold after 10 seconds. Refresh reloads the whole claims list. A lapsed policy returns `409` and nothing is stored. The full call list is in [docs/Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf).
 
 Give Eureka a few seconds after the containers start. `http://localhost:8761` shows the registry. `GET http://localhost:8080/api/gateway/services/claims-intake-service` shows the address the gateway resolved.
 
@@ -83,7 +84,7 @@ Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SONAR_TOKEN`.
 | --- | --- |
 | [Shield-Mutual-Architecture-Diagram.pdf](docs/Shield-Mutual-Architecture-Diagram.pdf) | Five accounts, eight services, shared AWS, Eureka, async flow, secrets |
 | [Shield-Mutual-API-Request-Flow.pdf](docs/Shield-Mutual-API-Request-Flow.pdf) | API call map and numbered request flow, after sign-in |
-| [Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf) | Desk sign-in, bearer token, CSRF, the six routes, internal ports |
+| [Shield-Mutual-Endpoint-Guide.pdf](docs/Shield-Mutual-Endpoint-Guide.pdf) | Desk sign-in, bearer token, CSRF on login, notice refresh, internal ports |
 | [Shield-Mutual-Five-Account-Setup.pdf](docs/Shield-Mutual-Five-Account-Setup.pdf) | Per-account setup, RDS, security groups |
 | [Shield-Mutual-Inbound-Rules.pdf](docs/Shield-Mutual-Inbound-Rules.pdf) | Inbound ports by account, name, and IP |
 | [Shield-Mutual-Auto-Claims-Architecture.pdf](docs/Shield-Mutual-Auto-Claims-Architecture.pdf) | Full architecture and DevSecOps proposal |

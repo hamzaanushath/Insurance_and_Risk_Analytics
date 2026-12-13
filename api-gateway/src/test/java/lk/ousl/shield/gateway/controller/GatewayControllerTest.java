@@ -28,7 +28,8 @@ class GatewayControllerTest {
         mockMvc.perform(get("/api/gateway/routes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[1]").value("GET /api/claims -> claims-status-service"))
-                .andExpect(jsonPath("$[4]").value("GET /api/policies -> policy-service"));
+                .andExpect(jsonPath("$[4]").value("GET /api/policies -> policy-service"))
+                .andExpect(jsonPath("$[7]").value("GET /api/notifications/{claimId} -> notification-service"));
     }
 
     @Test

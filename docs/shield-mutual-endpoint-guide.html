@@ -119,14 +119,14 @@
 
 <p class="kicker">EEI6369 Cloud Computing</p>
 <h1>Endpoint guide</h1>
-<p>For a developer wiring a UI, calling a service directly, or adding a policy holder. The desk is a page on the API gateway. After sign-in it lists holders and claims, and the same page registers a holder or submits a photo. The gateway resolves the target through Eureka and forwards the call. Record, assessment, and notification endpoints are not on the gateway. Assessment and notification also wake themselves on a timer. A list refresh does not start them.</p>
+<p>For a developer wiring a UI, calling a service directly, or adding a policy holder. The desk is a page on the API gateway. After sign-in it lists holders and claims, and the same page registers a holder or submits a photo. The gateway resolves the target through Eureka and forwards the call. Record and assessment stay off the gateway. The desk reads notices through the gateway. Assessment and notification also wake themselves on a timer. A list refresh does not start them.</p>
 <p>Local base URL: <code>http://localhost:8080</code>. Lab base URL, account 1 (Thasneem): <code>http://3.104.193.200:8080</code>. The examples below use localhost. Replace the host with <code>3.104.193.200</code> when the call goes to the lab.</p>
 
 <h2>Who calls what</h2>
 <table>
   <thead><tr><th>Caller</th><th>Address</th><th>What it is for</th></tr></thead>
   <tbody>
-    <tr><td>Desk on the gateway</td><td><code>:8080</code></td><td>Sign in, then list holders, register a holder, read one policy, submit a photo, list claims, poll one claim</td></tr>
+    <tr><td>Desk on the gateway</td><td><code>:8080</code></td><td>Sign in, then list holders, register a holder, submit a photo, list claims, and refresh one claim when a notice arrives</td></tr>
     <tr><td>Developer</td><td><code>:8080/api/gateway</code></td><td>See which service a path uses, and the address Eureka returned</td></tr>
     <tr><td>Developer</td><td><code>:8761</code></td><td>Eureka page. Registration is automatic when a service starts</td></tr>
     <tr><td>Another service</td><td>Container DNS and the service port</td><td>Policy check, claim row, status read</td></tr>
@@ -136,7 +136,7 @@
 
 <h2>Sign in</h2>
 <p>Open <code>http://localhost:8080</code>. The page asks for a user id and a password, then shows two lists. The gateway keeps the five desk users in the <code>users</code> table inside the existing <code>notificationdb</code>. No second database is created. The rows are inserted only when that table is empty: Thasneem, Ashan, Fazna, Anushath, and Zazna. The password they type is <code>password</code>. The column stores a BCrypt hash. A successful login sets last accessed. There is no endpoint to add or remove a user.</p>
-<p>The six policy and claim routes require <code>Authorization: Bearer &lt;token&gt;</code>. A missing or invalid token returns 401 and <code>{"message":"Sign in required"}</code>. The token lasts eight hours. A POST also sends the CSRF cookie from <code>GET /api/csrf</code> and the header <code>X-XSRF-TOKEN</code>. A POST without that cookie returns 403. Calls between services stay on their own ports and do not use this token. <code>GET /api/gateway/routes</code>, <code>GET /api/gateway/services/{serviceId}</code>, and <code>GET /actuator/health</code> stay open.</p>
+<p>Policy, claim, and notice routes require <code>Authorization: Bearer &lt;token&gt;</code>. A missing or invalid token returns 401 and <code>{"message":"Sign in required"}</code>. The token lasts eight hours. Login needs the CSRF cookie from <code>GET /api/csrf</code> and the header <code>X-XSRF-TOKEN</code>. A later POST that sends the bearer token does not also need that cookie. A POST with neither returns 403 and <code>{"message":"Add header Authorization: Bearer and the token from sign-in."}</code>. Calls between services stay on their own ports and do not use this token. <code>GET /api/gateway/routes</code>, <code>GET /api/gateway/services/{serviceId}</code>, and <code>GET /actuator/health</code> stay open.</p>
 
 <h3>GET /api/csrf</h3>
 <p>Answered by the gateway. Returns the header name and the token, and sets an <code>XSRF-TOKEN</code> cookie. The desk calls this before login and before each later POST.</p>
@@ -154,7 +154,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <pre>{"token":"...","userId":"Thasneem","fullName":"Thasneem"}</pre>
 
 <h2>Endpoints the desk uses</h2>
-<p>Send these to the gateway with the bearer token from login. Leave ports 8081–8086 off the page. The gateway keeps the multipart body, so the photo is not dropped on the way to intake. The photo limit is 7 MB. In the curls below, <code>&lt;token&gt;</code> is the value from <code>POST /api/login</code>, and <code>$CSRF</code> is the value from <code>GET /api/csrf</code>.</p>
+<p>Send these to the gateway with the bearer token from login. Leave ports 8081–8086 off the page. The gateway keeps the multipart body, so the photo is not dropped on the way to intake. The photo limit is 7 MB. In the curls below, <code>&lt;token&gt;</code> is the value from <code>POST /api/login</code>. The desk still refreshes the CSRF cookie before its own POST. An API client that sends the bearer token can omit it.</p>
 
 <h3>GET /api/policies</h3>
 <p>Forwards to policy-service. Returns every policy holder. The seeded rows are <code>SM-10001</code> (A. Perera, ACTIVE) and <code>SM-10002</code> (N. Silva, LAPSED) when the policies table was empty at startup.</p>
@@ -162,8 +162,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 
 <h3>POST /api/policies</h3>
 <p>Forwards to policy-service. Content type is <code>application/json</code>. A new policy number returns 201 Created and the stored row. The same number again returns 409. A missing field, a policy number longer than 32 characters, or a status other than ACTIVE or LAPSED returns 400.</p>
-<pre>curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
-  -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
+<pre>curl -H "Authorization: Bearer &lt;token&gt;" -H 'Content-Type: application/json' \
   -d '{"policyNumber":"SM-10003","holderName":"K. Fernando",
        "vehicleRegistration":"WP-CAB-1003","status":"ACTIVE",
        "coverLimit":4000000,"deductible":25000}' \
@@ -174,39 +173,48 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:8080/api/policies/SM-10001</pre>
 
 <h3>POST /api/claims</h3>
-<p>Forwards to claims-intake-service. Content type is <code>multipart/form-data</code>. Fields are <code>policyNumber</code> and <code>photo</code>. A successful call returns 202 Accepted as soon as the photo, the claim row, and the queue message are stored. Damage assessment has not run yet. A lapsed policy returns 409. An empty photo returns 400.</p>
-<pre>curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
-  -H "Authorization: Bearer &lt;token&gt;" \
+<p>Forwards to claims-intake-service. Content type is <code>multipart/form-data</code>. Fields are <code>policyNumber</code> and <code>photo</code>. A successful call returns 202 Accepted as soon as the photo, the claim row, and the queue message are stored. The body includes the claim id, status QUEUED, <code>submittedAt</code>, and a presigned <code>imageUrl</code> that lasts 15 minutes. The desk shows that photo on the new row immediately. Damage assessment has not run yet. A lapsed policy returns 409. An empty photo returns 400.</p>
+<pre>curl -H "Authorization: Bearer &lt;token&gt;" \
   -F policyNumber=SM-10001 -F photo=@crash.jpg \
   http://localhost:8080/api/claims</pre>
-<pre>{"claimId":"eaec9ea8-be0a-4007-b925-057bcad6f623","status":"QUEUED"}</pre>
+<pre>{"claimId":"eaec9ea8-be0a-4007-b925-057bcad6f623","status":"QUEUED",
+ "submittedAt":"2026-12-13T08:15:00Z","imageUrl":"https://..."}</pre>
 
 <h3>GET /api/claims</h3>
-<p>Forwards to claims-status-service, which reads every row from claims-record-service. Each item has the claim id, policy number, status, severity, cost band, and a presigned <code>imageUrl</code> that lasts 15 minutes.</p>
+<p>Forwards to claims-status-service, which reads every row from claims-record-service. Rows come back newest first: submitted time descending, then claim id descending. Each item has the claim id, policy number, status, severity, cost band, <code>submittedAt</code>, and a presigned <code>imageUrl</code> that lasts 15 minutes.</p>
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:8080/api/claims</pre>
 
 <h3>GET /api/claims/{claimId}</h3>
-<p>Forwards to claims-status-service. Poll this with the <code>claimId</code> from the 202. Status moves QUEUED, ASSESSING, ESTIMATED, NOTIFIED.</p>
+<p>Forwards to claims-status-service. Returns one claim. Status moves QUEUED, ASSESSING, ESTIMATED, NOTIFIED. The desk calls this for the claim named in a new notice, and leaves the other rows in place.</p>
 <pre>curl -H "Authorization: Bearer &lt;token&gt;" \
   http://localhost:8080/api/claims/eaec9ea8-be0a-4007-b925-057bcad6f623</pre>
 <pre>{"claimId":"...","policyNumber":"SM-10001","status":"NOTIFIED",
- "severity":"MODERATE","costBand":"LKR 75000-200000","imageUrl":"https://..."}</pre>
+ "severity":"MODERATE","costBand":"LKR 75000-200000",
+ "submittedAt":"2026-12-13T08:15:00Z","imageUrl":"https://..."}</pre>
+
+<h3>GET /api/notifications</h3>
+<p>Forwards to notification-service. Returns the stored notices, newest first. Each item has the notice id, claim id, channel, message, and sent time. The desk reads this about every 3 seconds. Notices already present at sign-in are remembered. A claim id that appears later is the one row the desk reloads.</p>
+<pre>curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:8080/api/notifications</pre>
+
+<h3>GET /api/notifications/{claimId}</h3>
+<p>Forwards to notification-service. Returns the stored notice for that claim. 404 if that claim has not been notified. The desk uses the list, then reads the claim.</p>
+<pre>curl -H "Authorization: Bearer &lt;token&gt;" \
+  http://localhost:8080/api/notifications/eaec9ea8-be0a-4007-b925-057bcad6f623</pre>
 
 <h2>Endpoints that are not for the UI</h2>
 <p>These stay on the service port. The gateway has no route for them. Use them from another service, or from your machine while debugging.</p>
 <table>
   <thead><tr><th>Call</th><th>Port</th><th>Who uses it</th></tr></thead>
   <tbody>
-    <tr><td><code>GET /api/records</code></td><td>8083</td><td>Status, to build the list of every claim. Omit <code>status</code> and the service returns every row.</td></tr>
+    <tr><td><code>GET /api/records</code></td><td>8083</td><td>Status, to build the list of every claim. Omit <code>status</code> and the service returns every row, newest submitted time first, then claim id descending.</td></tr>
     <tr><td><code>GET /api/records?status=QUEUED</code></td><td>8083</td><td>Intake sweeper. Republishes queue messages for rows still waiting.</td></tr>
     <tr><td><code>POST /api/records</code></td><td>8083</td><td>Intake, after the photo is stored. Body: claimId, policyNumber, s3Bucket, s3Key, submittedAt. Returns 201. The same claimId returns the existing row.</td></tr>
     <tr><td><code>PUT /api/records/{claimId}</code></td><td>8083</td><td>Assessment sets ASSESSING, then ESTIMATED with labels, severity, and costBand. Notification sets NOTIFIED. Omitted estimate fields are kept.</td></tr>
-    <tr><td><code>GET /api/records/{claimId}</code></td><td>8083</td><td>Assessment, to skip a claim that is already ESTIMATED or NOTIFIED. Status, to build the poll response.</td></tr>
-    <tr><td><code>GET /api/notifications/{claimId}</code></td><td>8086</td><td>Read the stored SNS notice. 404 if that claim has not been notified.</td></tr>
+    <tr><td><code>GET /api/records/{claimId}</code></td><td>8083</td><td>Assessment, to skip a claim that is already ESTIMATED or NOTIFIED. Status uses the same read to build one claim. The desk calls <code>GET /api/claims/{claimId}</code> on the gateway.</td></tr>
     <tr><td><code>GET /api/assessment/preview?labels=glass</code></td><td>8085</td><td>Runs the cost rules without a photo. glass or windshield is HIGH, a scratch is LOW, anything else is MODERATE.</td></tr>
     <tr><td><code>GET /api/registry</code></td><td>8761</td><td>Short description of the discovery server.</td></tr>
     <tr><td><code>GET /api/csrf</code> and <code>POST /api/login</code></td><td>8080</td><td>Answered by the gateway. They are not forwarded. Login reads the <code>users</code> table in <code>notificationdb</code>.</td></tr>
-    <tr><td><code>GET /api/gateway/routes</code></td><td>8080</td><td>The six forwarded routes and the service id each one uses. Open without a token.</td></tr>
+    <tr><td><code>GET /api/gateway/routes</code></td><td>8080</td><td>The forwarded routes and the service id each one uses. Open without a token.</td></tr>
     <tr><td><code>GET /api/gateway/services/{serviceId}</code></td><td>8080</td><td>Instances Eureka currently has for that id, for example <code>claims-intake-service</code>.</td></tr>
     <tr><td><code>GET /actuator/health</code></td><td>each</td><td>Process health. Docker uses it on the discovery server.</td></tr>
   </tbody>
@@ -214,7 +222,7 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <p>Direct policy read, if you are not going through the gateway: <code>GET http://localhost:8082/api/policies</code> and <code>GET http://localhost:8082/api/policies/SM-10001</code>. Intake calls the single-policy path at <code>http://policy-service:8082</code> inside Compose. On the lab, policy-service is Ashan’s host <code>52.63.44.214:8082</code>, the record service is Fazna’s host <code>54.253.6.39:8083</code>, and the status service is Zazna’s host <code>32.236.159.134:8084</code>.</p>
 
 <h2>Work that starts by itself</h2>
-<p>No controller triggers these. They keep running for the life of the process. A UI poll does not make them run. The poll only reads the row they have already updated.</p>
+<p>No controller triggers these. They keep running for the life of the process. The desk reads a row they have already updated. Opening the claims list does not start them.</p>
 <table>
   <thead><tr><th>Job</th><th>Service</th><th>Interval</th><th>What it does</th></tr></thead>
   <tbody>
@@ -229,8 +237,8 @@ curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $CSRF" \
 <ul class="clean">
   <li><code>GET /api/csrf</code>, then <code>POST /api/login</code>. Keep the token. The desk stores it for the rest of the browser session.</li>
   <li><code>GET /api/policies</code> lists the holders. <code>POST /api/policies</code> registers another and the new row is highlighted. <code>GET /api/policies/{policyNumber}</code> then returns that one row.</li>
-  <li><code>POST /api/claims</code> returns 202 and a claimId. Show that id and stop waiting on the upload call.</li>
-  <li><code>GET /api/claims</code> lists every claim. The desk repeats this every two seconds. When a status changes, that row is highlighted. Poll <code>GET /api/claims/{claimId}</code> until status is NOTIFIED. Then show severity, costBand, and imageUrl.</li>
+  <li><code>POST /api/claims</code> returns 202 with the claim id, submitted time, and imageUrl. The desk closes the dialog and shows that photo, the id, and the submitted time on the new row.</li>
+  <li><code>GET /api/claims</code> lists every claim, newest submitted time first, then claim id descending. The desk loads this once, and again when Refresh is clicked. About every 3 seconds it reads <code>GET /api/notifications</code>. A new notice loads <code>GET /api/claims/{claimId}</code> for that claim only, marks the row gold, and fades the gold after 10 seconds. The row then shows severity, costBand, and imageUrl.</li>
 </ul>
 <p>Service registration is not an API the UI calls. Each service registers with Eureka on startup using its <code>spring.application.name</code>. The gateway filter <code>lb("service-id")</code> picks an instance from that registry.</p>
 

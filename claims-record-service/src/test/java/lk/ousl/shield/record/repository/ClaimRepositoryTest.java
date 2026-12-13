@@ -22,4 +22,23 @@ class ClaimRepositoryTest {
 
         assertThat(claims.findByStatus(ClaimStatus.QUEUED)).hasSize(1);
     }
+
+    @Test
+    void listsNewestSubmissionFirst() {
+        var older = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var newerSameTime = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        var newest = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        claims.save(new ClaimRecord(older, "SM-10001", "shield-claim-images", "claims/older.jpg", Instant.parse("2026-12-01T00:00:00Z")));
+        claims.save(new ClaimRecord(newerSameTime, "SM-10001", "shield-claim-images", "claims/tie.jpg", Instant.parse("2026-12-02T00:00:00Z")));
+        claims.save(new ClaimRecord(newest, "SM-10001", "shield-claim-images", "claims/new.jpg", Instant.parse("2026-12-03T00:00:00Z")));
+        claims.save(new ClaimRecord(UUID.fromString("00000000-0000-0000-0000-000000000001"), "SM-10001", "shield-claim-images", "claims/low.jpg", Instant.parse("2026-12-02T00:00:00Z")));
+
+        assertThat(claims.findAllByOrderBySubmittedAtDescIdDesc())
+                .extracting(ClaimRecord::getId)
+                .containsExactly(
+                        newest,
+                        newerSameTime,
+                        UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                        older);
+    }
 }

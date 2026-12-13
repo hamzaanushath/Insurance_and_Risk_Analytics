@@ -373,7 +373,7 @@
 </ol>
 <div class="callout">
   <p class="label">Finish line</p>
-  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> then returns <code>202</code>. <code>GET /api/claims</code> lists every claim. Poll <code>GET /api/claims/{claimId}</code> until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those six calls send <code>Authorization: Bearer</code>.</p>
+  <p>Open the desk on account 1, port 8080, and sign in. <code>POST /api/claims</code> then returns <code>202</code>. <code>GET /api/claims</code> lists every claim. A new row in <code>GET /api/notifications</code> reloads that claim until <code>status</code> is <code>NOTIFIED</code>. <code>GET /api/policies</code> lists every policy holder. Those calls send <code>Authorization: Bearer</code>.</p>
 </div>
 
 <h2>03 — Every EC2 host</h2>
@@ -448,7 +448,7 @@ docker compose --env-file deploy/env/account-1.env -f deploy/account-1.yml up -d
   <li>The Eureka page lists <code>POLICY-SERVICE</code>, <code>CLAIMS-RECORD-SERVICE</code>, <code>CLAIMS-INTAKE-SERVICE</code>, <code>CLAIMS-STATUS-SERVICE</code>, and <code>DAMAGE-ASSESSMENT-SERVICE</code>, each with a public IP.</li>
   <li>The desk at <code>http://&lt;PUBLIC_IP&gt;:8080</code> accepts Thasneem, Ashan, Fazna, Anushath, or Zazna, with password <code>password</code>.</li>
   <li>After sign-in, <code>GET /api/policies/SM-10001</code> with the bearer token returns the seeded holder once account 2 is up.</li>
-  <li>A photo upload to port 8080, with the bearer token and the CSRF cookie, returns <code>202</code>, and the later poll reaches <code>NOTIFIED</code>.</li>
+  <li>A photo upload to port 8080, with the bearer token, returns <code>202</code>, and the notice then shows that claim as <code>NOTIFIED</code>.</li>
 </ul>
 <p>Send your EC2 public IP to the group. The other four accounts use it as <code>DISCOVERY_PUBLIC_IP</code>.</p>
 </section>
@@ -632,7 +632,7 @@ docker compose --env-file deploy/env/account-4.env -f deploy/account-4.yml up -d
 <pre>cp deploy/env/account-5.env.example deploy/env/account-5.env
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml pull
 docker compose --env-file deploy/env/account-5.env -f deploy/account-5.yml up -d</pre>
-<p>You are done when Eureka shows <code>CLAIMS-STATUS-SERVICE</code> and <code>DAMAGE-ASSESSMENT-SERVICE</code> UP at your public IP, on ports 8084 and 8085. After intake accepts a claim, the poll through account 1 moves from <code>QUEUED</code> to <code>ASSESSING</code>, then <code>ESTIMATED</code>, then <code>NOTIFIED</code>. The poll body includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. That URL is valid for 15 minutes.</p>
+<p>You are done when Eureka shows <code>CLAIMS-STATUS-SERVICE</code> and <code>DAMAGE-ASSESSMENT-SERVICE</code> UP at your public IP, on ports 8084 and 8085. After intake accepts a claim, the desk on account 1 follows it from <code>QUEUED</code> to <code>ASSESSING</code>, then <code>ESTIMATED</code>, then <code>NOTIFIED</code>. The claim body includes a <code>costBand</code> and an <code>imageUrl</code> on the real S3 host. That URL is valid for 15 minutes.</p>
 <p>Send your EC2 public IP to account 1, so it can open Eureka port 8761, and to account 3, so it can open port 8083.</p>
 </section>
 

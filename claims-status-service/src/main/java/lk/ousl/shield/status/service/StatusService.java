@@ -34,6 +34,7 @@ public class StatusService {
                 claim.status(),
                 claim.severity(),
                 claim.costBand(),
+                claim.submittedAt(),
                 images.presign(claim.s3Key()));
     }
 }

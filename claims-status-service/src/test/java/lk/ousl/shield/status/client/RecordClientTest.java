@@ -19,13 +19,15 @@ class RecordClientTest {
         server.expect(requestTo("http://records/api/records"))
                 .andRespond(withSuccess("""
                         [{"claimId":"11111111-1111-1111-1111-111111111111","policyNumber":"SM-10001",
-                          "s3Key":"claims/a.jpg","status":"QUEUED","severity":null,"costBand":null}]
+                          "s3Key":"claims/a.jpg","status":"QUEUED","severity":null,"costBand":null,
+                          "submittedAt":"2026-12-13T08:15:00Z"}]
                         """, MediaType.APPLICATION_JSON));
 
         var claims = new RecordClient(builder, "http://records").list();
 
         assertThat(claims).hasSize(1);
         assertThat(claims.get(0).policyNumber()).isEqualTo("SM-10001");
+        assertThat(claims.get(0).submittedAt()).isEqualTo(java.time.Instant.parse("2026-12-13T08:15:00Z"));
         server.verify();
     }
 

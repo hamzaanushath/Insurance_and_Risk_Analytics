@@ -9,5 +9,6 @@ public record AwsSettings(
         String accessKey,
         String secretKey,
         String bucket,
-        String intakeQueue) {
+        String intakeQueue,
+        String publicEndpoint) {
 }

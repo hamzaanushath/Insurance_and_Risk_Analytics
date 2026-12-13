@@ -27,7 +27,8 @@ public class GatewayController {
                 "POST /api/policies -> " + routes.serviceFor("POST", "/api/policies"),
                 "GET /api/policies -> " + routes.serviceFor("GET", "/api/policies"),
                 "GET /api/policies/{policyNumber} -> " + routes.serviceFor("GET", "/api/policies/{policyNumber}"),
-                "GET /api/notifications -> " + routes.serviceFor("GET", "/api/notifications"));
+                "GET /api/notifications -> " + routes.serviceFor("GET", "/api/notifications"),
+                "GET /api/notifications/{claimId} -> " + routes.serviceFor("GET", "/api/notifications/{claimId}"));
     }
 
     @GetMapping("/api/gateway/services/{serviceId}")

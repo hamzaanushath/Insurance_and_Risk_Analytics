@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.UUID;
 import lk.ousl.shield.intake.exception.GlobalExceptionHandler;
 import lk.ousl.shield.intake.exception.PolicyNotCoveredException;
@@ -28,8 +29,9 @@ class IntakeControllerTest {
     @Test
     void uploadReturnsAccepted() throws Exception {
         UUID claimId = UUID.randomUUID();
+        Instant submittedAt = Instant.parse("2026-12-13T08:15:00Z");
         when(intake.submit(eq("SM-10001"), any(), eq("image/jpeg")))
-                .thenReturn(new AcceptedClaim(claimId, "QUEUED"));
+                .thenReturn(new AcceptedClaim(claimId, "QUEUED", submittedAt, "https://photos.example/a.jpg"));
         var mockMvc = MockMvcBuilders.standaloneSetup(new IntakeController(intake))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -38,7 +40,10 @@ class IntakeControllerTest {
                         .file(new MockMultipartFile("photo", "crash.jpg", "image/jpeg", new byte[] {1, 2}))
                         .param("policyNumber", "SM-10001"))
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("QUEUED"));
+                .andExpect(jsonPath("$.claimId").value(claimId.toString()))
+                .andExpect(jsonPath("$.status").value("QUEUED"))
+                .andExpect(jsonPath("$.submittedAt").value("2026-12-13T08:15:00Z"))
+                .andExpect(jsonPath("$.imageUrl").value("https://photos.example/a.jpg"));
     }
 
     @Test
