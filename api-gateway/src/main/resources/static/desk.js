@@ -9,6 +9,12 @@
   var recentClaims = [];
   var policies = [];
   var claims = [];
+  var knownNotices = {};
+  var noticesReady = false;
+  var noticePoll = null;
+  var watchingNotices = false;
+  var glowUntil = {};
+  var glowTimers = {};
 
   var login = document.getElementById("login");
   var desk = document.getElementById("desk");
@@ -33,9 +39,11 @@
     who.textContent = "Signed in as " + (sessionStorage.getItem(nameKey) || "");
     refreshPolicies();
     refreshClaims();
+    startNotices();
   }
 
   function showLogin() {
+    stopNotices();
     recentClaims = [];
     hotClaim = "";
     hotPolicy = "";
@@ -230,14 +238,17 @@
     }
     claims.forEach(function (claim) {
       var item = document.createElement("li");
-      item.append(claimLine(claim, claim.claimId === hotClaim));
+      item.append(claimLine(claim));
       claimList.append(item);
     });
   }
 
-  function claimLine(claim, hot) {
+  function claimLine(claim) {
     var line = document.createElement("div");
-    line.className = "claim-line" + (hot ? " row-hot" : "");
+    var hot = claim.claimId === hotClaim;
+    var notice = isGlowing(claim.claimId);
+    line.className = "claim-line" + (hot ? " row-hot" : "") + (notice ? " row-notice" : "");
+    line.dataset.claimId = claim.claimId;
     line.tabIndex = 0;
     var text = document.createElement("span");
     var holder = holderFor(claim.policyNumber);
@@ -278,7 +289,7 @@
       none.textContent = "No claims for this holder yet.";
       wrap.append(none);
     } else {
-      owned.forEach(function (claim) { wrap.append(claimLine(claim, claim.claimId === hotClaim)); });
+      owned.forEach(function (claim) { wrap.append(claimLine(claim)); });
     }
     wrap.append(actions());
     openDialog(policy.holderName, wrap);
@@ -316,6 +327,134 @@
     wrap.append(actions());
     var title = holder ? holder.holderName : claim.policyNumber;
     openDialog(title, wrap);
+  }
+
+  function startNotices() {
+    stopNotices();
+    watchNotices();
+    noticePoll = setInterval(watchNotices, 3000);
+  }
+
+  function stopNotices() {
+    if (noticePoll) clearInterval(noticePoll);
+    noticePoll = null;
+    noticesReady = false;
+    knownNotices = {};
+    watchingNotices = false;
+    Object.keys(glowTimers).forEach(function (id) { clearTimeout(glowTimers[id]); });
+    glowTimers = {};
+    glowUntil = {};
+  }
+
+  function isGlowing(claimId) {
+    return glowUntil[claimId] > Date.now();
+  }
+
+  function markNotice(claimId) {
+    glowUntil[claimId] = Date.now() + 10000;
+    if (glowTimers[claimId]) clearTimeout(glowTimers[claimId]);
+    glowTimers[claimId] = setTimeout(function () {
+      delete glowUntil[claimId];
+      delete glowTimers[claimId];
+      claimNodes(claimId).forEach(function (node) { node.classList.remove("row-notice"); });
+    }, 10000);
+  }
+
+  function claimNodes(claimId) {
+    return [].filter.call(document.querySelectorAll(".claim-line"), function (node) {
+      return node.dataset.claimId === claimId;
+    });
+  }
+
+  function sameClaim(left, right) {
+    return left.status === right.status
+      && left.severity === right.severity
+      && left.costBand === right.costBand
+      && left.imageUrl === right.imageUrl
+      && left.policyNumber === right.policyNumber;
+  }
+
+  function listLine(claimId) {
+    var lines = claimList.querySelectorAll(".claim-line");
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].dataset.claimId === claimId) return lines[i];
+    }
+    return null;
+  }
+
+  function paintListClaim(claim) {
+    var line = claimLine(claim);
+    var current = listLine(claim.claimId);
+    if (current) {
+      current.replaceWith(line);
+      return;
+    }
+    var empty = claimList.querySelector(".empty");
+    if (empty) empty.remove();
+    var item = document.createElement("li");
+    item.append(line);
+    var index = claims.findIndex(function (row) { return row.claimId === claim.claimId; });
+    var items = claimList.children;
+    if (index <= 0 || !items.length) claimList.prepend(item);
+    else if (items[index]) claimList.insertBefore(item, items[index]);
+    else claimList.append(item);
+  }
+
+  function syncOpenDialog(claim) {
+    if (backdrop.hidden || !dialogBody.firstChild) return;
+    if (dialogBody.firstChild.dataset.claimId === claim.claimId) {
+      showClaim(claim);
+      return;
+    }
+    if (dialogBody.firstChild.dataset.policyNumber === claim.policyNumber) {
+      var holder = holderFor(claim.policyNumber);
+      if (holder) showPolicy(holder);
+    }
+  }
+
+  async function watchNotices() {
+    if (watchingNotices) return;
+    watchingNotices = true;
+    try {
+      var response = await api("/api/notifications");
+      if (!response.ok || !token) return;
+      var notices = await response.json();
+      if (!noticesReady) {
+        notices.forEach(function (notice) { if (notice.claimId) knownNotices[notice.claimId] = true; });
+        noticesReady = true;
+        return;
+      }
+      var arrived = [];
+      notices.forEach(function (notice) {
+        if (!notice.claimId || knownNotices[notice.claimId]) return;
+        arrived.push(notice.claimId);
+      });
+      for (var i = 0; i < arrived.length; i++) {
+        if (await refreshOneClaim(arrived[i])) knownNotices[arrived[i]] = true;
+      }
+    } finally {
+      watchingNotices = false;
+    }
+  }
+
+  async function refreshOneClaim(claimId) {
+    var response = await api("/api/claims/" + encodeURIComponent(claimId));
+    if (!response.ok || !token) return false;
+    var next = await response.json();
+    if (!token) return false;
+    if (!next || !next.claimId) return false;
+    var index = claims.findIndex(function (claim) { return claim.claimId === next.claimId; });
+    if (index >= 0 && sameClaim(claims[index], next)) return true;
+    if (index >= 0) claims[index] = next;
+    else {
+      rememberClaim(next.claimId);
+      claims = orderClaims([next].concat(claims));
+    }
+    if (hotClaim === next.claimId) hotClaim = "";
+    markNotice(next.claimId);
+    paintListClaim(next);
+    syncOpenDialog(next);
+    return true;
   }
 
   function rememberClaim(claimId) {

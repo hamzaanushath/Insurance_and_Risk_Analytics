@@ -73,7 +73,8 @@ button:disabled { opacity: 0.55; cursor: wait; }
   padding: 10px 8px;
   cursor: pointer;
 }
-.row-hot {
+.row-hot,
+.claim-line.row-notice {
   background: #f8ecd4;
   box-shadow: inset 4px 0 0 #c4a36a;
 }
@@ -135,6 +136,10 @@ button:disabled { opacity: 0.55; cursor: wait; }
   border-bottom: 1px solid #e0d8cc;
   padding: 8px 0;
   cursor: pointer;
+  transition: background-color 1s ease, box-shadow 1s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .claim-line { transition: none; }
 }
 .photo-backdrop { z-index: 2; background: rgb(14 28 47 / 0.72); }
 .photo-frame {
