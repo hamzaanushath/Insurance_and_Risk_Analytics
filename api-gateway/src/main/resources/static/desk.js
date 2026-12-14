@@ -514,6 +514,11 @@
     if (!response.ok) return;
     policies = await response.json();
     renderPolicies();
+    if (backdrop.hidden || holdOpen || !dialogBody.firstChild) return;
+    var openPolicy = dialogBody.firstChild.dataset.policyNumber;
+    if (!openPolicy) return;
+    var holder = holderFor(openPolicy);
+    if (holder) showPolicy(holder);
   }
 
   async function refreshClaims() {
@@ -692,6 +697,18 @@
   document.getElementById("sign-out").addEventListener("click", showLogin);
   document.getElementById("add-policy").addEventListener("click", addPolicy);
   document.getElementById("add-claim").addEventListener("click", addClaim);
+  var refreshingPolicies = false;
+  document.getElementById("refresh-policies").addEventListener("click", async function () {
+    if (refreshingPolicies) return;
+    refreshingPolicies = true;
+    this.disabled = true;
+    try {
+      await refreshPolicies();
+    } finally {
+      refreshingPolicies = false;
+      this.disabled = false;
+    }
+  });
   var refreshing = false;
   document.getElementById("refresh-claims").addEventListener("click", async function () {
     if (refreshing) return;
