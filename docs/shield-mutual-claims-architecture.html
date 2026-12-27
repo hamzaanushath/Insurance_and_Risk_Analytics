@@ -403,7 +403,7 @@
     </div>
     <div>
       <span class="label">Runtime</span>
-      <span class="value">Java 21 · Spring Boot 4.1.2</span>
+      <span class="value">Java 21 · Spring Boot 4.1.4</span>
     </div>
     <div>
       <span class="label">Revision</span>
@@ -425,7 +425,7 @@
     <tr><td>System</td><td>AI-driven auto claims processing engine</td></tr>
     <tr><td>Course context</td><td>EEI6369 Cloud Computing — decoupled Java microservices and a DevSecOps container pipeline</td></tr>
     <tr><td>Hosting decision</td><td>AWS Free Tier account. One small EC2 host, Single-AZ RDS, and always-free SQS. Paid extras such as Fargate, a load balancer, and Multi-AZ RDS are recorded as the production upgrade.</td></tr>
-    <tr><td>Version baseline</td><td>The course Java project: Java 21, Spring Boot 4.1.2, the same Docker images, Sonar plugin, and GitHub Actions pins</td></tr>
+    <tr><td>Version baseline</td><td>The course Java project: Java 21, Spring Boot 4.1.4, the same Docker images, Sonar plugin, and GitHub Actions pins</td></tr>
     <tr><td>Marking guide</td><td>Five criteria: architecture 25%, DevSecOps 25%, security 20%, resilience 15%, FinOps and observability 15%. The guide names Azure. This build uses the AWS service that teaches the same idea.</td></tr>
     <tr><td>This revision</td><td>0.4 — free-tier hosting, the five marking criteria, recovery targets, and cost controls. Implementation starts after written approval.</td></tr>
   </tbody>
@@ -492,7 +492,7 @@
   </thead>
   <tbody>
     <tr><td>Language</td><td>Java 21</td></tr>
-    <tr><td>Framework</td><td>Spring Boot 4.1.2 parent</td></tr>
+    <tr><td>Framework</td><td>Spring Boot 4.1.4 parent</td></tr>
     <tr><td>Starters</td><td>webmvc, validation, data-jpa, actuator</td></tr>
     <tr><td>Tests</td><td>webmvc-test, data-jpa-test, actuator-test</td></tr>
     <tr><td>Database driver</td><td>PostgreSQL, JDBC</td></tr>
@@ -511,7 +511,7 @@
     <tr><td>AWS login</td><td>configure-aws-credentials@v6, amazon-ecr-login@v2</td></tr>
     <tr><td>Maven group</td><td>lk.ousl.shield</td></tr>
     <tr><td>AWS SDK</td><td>AWS SDK for Java v2, BOM version taken from Maven Central at build time</td></tr>
-    <tr><td>Spring Cloud</td><td>2025.1.4, the release train that supports Spring Boot 4.1.2</td></tr>
+    <tr><td>Spring Cloud</td><td>2025.1.4, the release train that supports Spring Boot 4.1.4</td></tr>
     <tr><td>API gateway</td><td>spring-cloud-starter-gateway-server-webmvc</td></tr>
     <tr><td>Discovery</td><td>spring-cloud-starter-netflix-eureka-server, and the Eureka client on every other service</td></tr>
   </tbody>
@@ -819,7 +819,7 @@
 <h1 id="s12"><span class="num">12</span>What the first build contains</h1>
 <p>Approval of this document is the signal to write code. The first drop is the smallest system that demonstrates both course deliverables.</p>
 <ul class="clean">
-  <li>A single repository with eight Spring Boot 4.1.2 services. Each service has its own pom.xml, Dockerfile, and unit tests. The gateway and the discovery server use Spring Cloud 2025.1.4.</li>
+  <li>A single repository with eight Spring Boot 4.1.4 services. Each service has its own pom.xml, Dockerfile, and unit tests. The gateway and the discovery server use Spring Cloud 2025.1.4.</li>
   <li>SQS listeners only in the assessment service and the notification service.</li>
   <li>A Rekognition client and a local stub.</li>
   <li>docker-compose for PostgreSQL and LocalStack.</li>
